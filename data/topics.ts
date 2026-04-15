@@ -25,47 +25,87 @@ export const topics: Topic[] = [
     category: "Cloudera",
     icon: "☁️",
     keyConcepts: [
-      "CDP (Cloudera Data Platform)",
-      "CDH (Cloudera Distribution for Hadoop)",
-      "Cloudera Manager",
-      "Workload XM",
-      "DataHub",
-      "Replication Manager",
-      "Cloudera Machine Learning (CML)",
+      "CDP = CDH + HDP merged into Cloudera Runtime (2019)",
+      "CDP Public Cloud (AWS/Azure/GCP) vs Private Cloud (on-prem)",
+      "CDE (Spark + Airflow), CDW (Hive/Impala), CML/Cloudera AI, CDF (NiFi)",
+      "COD — HBase + Phoenix operational database",
+      "Cloudera Manager — on-prem admin console",
+      "SDX — shared security & governance layer",
+      "DataHub — ephemeral purpose-built workload clusters",
     ],
-    notes: `**Cloudera** is an enterprise data cloud company that provides a platform for data management, analytics, and machine learning.
+    notes: `**Cloudera** is an enterprise data cloud company. Following the 2018 Cloudera-Hortonworks merger, their platform **CDP (Cloudera Data Platform)** merges CDH and HDP into a single Cloudera Runtime distribution.
 
-### Core Products
+### CDH vs HDP vs CDP
 
-**CDP (Cloudera Data Platform)** — The unified platform, available as CDP Public Cloud, CDP Private Cloud, and CDP Hybrid.
-- **CDP Public Cloud**: Runs on AWS, Azure, GCP. Provides DataHub clusters, Data Engineering, Data Warehouse, Machine Learning, and DataFlow services.
-- **CDP Private Cloud**: On-premises deployment with CDP Private Cloud Base (replaces CDH/HDP) and CDP Private Cloud Plus (adds containerized workloads).
+| Platform | Description |
+|----------|-------------|
+| **CDH** | Cloudera Distribution for Hadoop — legacy on-prem Hadoop distro (bundled HDFS, YARN, Hive, Spark, Impala, HBase). Succeeded by CDP. |
+| **HDP** | Hortonworks Data Platform — Hortonworks' on-prem Hadoop distro. Also succeeded by CDP post-merger. |
+| **CDP** | Unified platform merging CDH + HDP. Introduces SDX, Kubernetes workloads, true compute/storage separation, and hybrid/multi-cloud. |
 
-**CDH (Cloudera Distribution for Hadoop)** — Legacy Hadoop distribution bundling HDFS, YARN, MapReduce, Hive, HBase, Spark, Impala, etc. Now succeeded by CDP.
+### CDP Public Cloud vs Private Cloud
 
-**Cloudera Manager** — Central admin console for provisioning, configuring, monitoring, and managing CDH/CDP clusters. Think of it as the "control plane."
+| Feature | CDP Public Cloud | CDP Private Cloud |
+|---------|-----------------|-------------------|
+| Deployment | AWS, Azure, GCP | On-premises data centers |
+| Compute/Storage | Decoupled; cloud object storage (S3, ADLS, GCS) | HDFS + object storage |
+| Managed by | Cloudera control plane | Customer + Cloudera Manager |
+| Elasticity | Full auto-scaling, ephemeral clusters | More manual |
+| Kubernetes | Yes (for CDE, CML, CDW) | Yes (Private Cloud Experiences) |
+| SDX | Fully integrated | Fully integrated |
 
-**Workload XM** — Workload analytics and optimization. Provides insights into job performance, resource utilization, and cost optimization across clusters.
+### CDP Public Cloud Data Services
 
-**DataHub** — Ephemeral, purpose-built compute clusters in CDP Public Cloud for specific workloads (ETL, streaming, data science).
+**Cloudera Management Console** — Single pane of glass for all environments. Create, monitor, provision, and destroy services from one UI.
 
-**Replication Manager** — Manages data replication and disaster recovery across clusters and cloud environments.
+**Cloudera DataHub** — Launch custom workload clusters powered by Cloudera Runtime. Pre-built templates for common workloads (Data Mart, Streaming, etc.). Clusters are created on-demand and terminated when done — fully elastic.
 
-**Cloudera Machine Learning (CML)** — Enterprise ML platform with model training, deployment, monitoring, and governance built on Kubernetes.
+**Cloudera Data Engineering (CDE)** — Managed Spark service on Kubernetes. Includes Apache Airflow for orchestration, advanced pipeline monitoring, ETL management, and visual troubleshooting. The enterprise Spark-as-a-service.
 
-**Cloudera DataFlow (CDF)** — Real-time streaming powered by Apache NiFi, Kafka, Flink, and Schema Registry.
+**Cloudera DataFlow (CDF)** — Cloud-native data ingestion powered by Apache NiFi. Flow-based, low-code development for connecting any data source, transforming it, and delivering to any destination. Excellent for streaming ingestion pipelines.
 
-### Why Cloudera Matters
-- Hybrid & multi-cloud data management
-- Enterprise-grade security and governance via SDX
-- Open-source at the core (Hadoop, Spark, Kafka, etc.)
-- Single pane of glass for the entire data lifecycle`,
+**Cloudera Data Warehouse (CDW)** — Self-service data warehouse architecture:
+- **Control Plane** — CRUD application managing all CDW operations
+- **Database Catalogs** — Logical metadata collection backed by Hive Metastore (HMS). Shared across CDE, CDW, and DataHub templates.
+- **Virtual Warehouses** — Kubernetes-based compute (Hive LLAP or Impala). Decoupled from Database Catalogs. Multiple VWs of different sizes can query the same catalog simultaneously. Auto-scaling. JDBC/ODBC compliant.
+- Includes Cloudera Data Visualization for BI dashboards.
+
+**Cloudera AI / CML (Cloudera Machine Learning)** — Self-service ML workbench for data scientists: develop, train, test, and deploy models. Formerly Cloudera Data Science Workbench (CDSW).
+
+**Cloudera Operational Database (COD)** — Scale-out autonomous operational database powered by Apache HBase + Apache Phoenix. Low-latency, high-throughput for OLTP-style big data workloads. Available on AWS, Azure, GCP.
+
+### SDX Services (Security & Governance)
+- **Data Lake** — Secure, governed data lakes with Ranger + Atlas integrated
+- **Cloudera Data Catalog** — Discover, tag, and govern data assets (powered by Atlas)
+- **Replication Manager** — Copy, migrate, snapshot, restore data for DR/backup
+- **Cloudera Observability** — Analyze and optimize workloads; troubleshoot performance/cost
+
+### Cloud Availability
+
+| Service | AWS | Azure | GCP |
+|---------|-----|-------|-----|
+| CDE | GA | GA | Not available |
+| CDF | GA | GA | Functions only |
+| DataHub | GA | GA | GA |
+| CDW | GA | GA | Not available |
+| Cloudera AI | GA | GA | Not available |
+| COD | GA | GA | GA |
+| Data Catalog | GA | GA | GA |
+
+### Security Components in CDP
+- **Kerberos** — authentication for all cluster services (KDC, principals, keytabs)
+- **Apache Ranger** — authorization (resource-based and tag-based policies, row filtering, column masking)
+- **Apache Knox** — REST API gateway / auth endpoint for external access (LDAP/SAML)
+- **Auto-TLS** — automated TLS certificate management via Cloudera Manager
+- **Apache Atlas** — metadata governance, classification, lineage`,
     codeBlocks: [],
     interviewTips: [
-      "Know the difference between CDH (legacy) and CDP (current platform)",
-      "Understand that CDP = hybrid cloud with SDX as the security/governance layer",
-      "Be able to name 3–4 key services: DataHub, CML, CDF, Replication Manager",
-      "Mention open-source roots — Hadoop, Spark, Kafka",
+      "CDP = CDH + HDP merged after 2018 Cloudera-Hortonworks acquisition — know this history",
+      "CDW Virtual Warehouses are Kubernetes-based and decoupled from Database Catalogs (multiple VWs, one catalog)",
+      "CDE = managed Spark + Airflow; CDF = managed NiFi; CML = ML workbench; COD = HBase + Phoenix",
+      "SDX is the cross-cutting security/governance layer — Ranger + Atlas + Audit — not bolted on but built-in",
+      "Know the 4 SDX services: Data Lake, Data Catalog, Replication Manager, Observability",
+      "In interviews: mention that Hive vs Impala — Hive for batch ETL, Impala for interactive low-latency queries",
     ],
   },
   {
@@ -74,61 +114,108 @@ export const topics: Topic[] = [
     category: "Cloudera",
     icon: "🔒",
     keyConcepts: [
-      "Shared Data Experience",
-      "Apache Ranger (authorization)",
-      "Apache Atlas (metadata & lineage)",
-      "Centralized security policies",
-      "Consistent governance across workloads",
+      "Shared Data Experience — security & governance built-in, not bolted on",
+      "Apache Ranger — resource-based & tag-based authorization",
+      "Apache Atlas — metadata, lineage, classifications",
+      "rangertagsync — syncs Atlas classifications → Ranger tag policies",
+      "Column masking: Redact, Hash, Nullify, Partial, Custom",
+      "Row-level filtering via WHERE clause expressions",
+      "4 SDX services: Data Lake, Data Catalog, Replication Manager, Observability",
     ],
-    notes: `**SDX (Shared Data Experience)** is Cloudera's integrated security and governance layer that sits beneath all CDP services.
+    notes: `**SDX (Shared Data Experience)** is Cloudera's integrated security and governance layer — it is a platform feature, not a separate add-on. It provides **persistent, consistent context** across all analytics on any infrastructure.
 
-### Architecture
-SDX provides a **shared metadata, security, and governance** layer that is consistent regardless of which compute engine accesses the data.
+### SDX Architecture
 
-\`\`\`
-┌────────────────────────────────────┐
-│   Compute: Spark, Hive, Impala,   │
-│   NiFi, Flink, CML                │
-├────────────────────────────────────┤
-│           SDX Layer                │
-│  ┌──────────┐  ┌────────────────┐ │
-│  │  Apache   │  │    Apache      │ │
-│  │  Ranger   │  │    Atlas       │ │
-│  │ (AuthZ)   │  │  (Metadata)    │ │
-│  └──────────┘  └────────────────┘ │
-├────────────────────────────────────┤
-│   Storage: HDFS, S3, ADLS, GCS    │
-└────────────────────────────────────┘
-\`\`\`
+\**\**\`
+┌──────────────────────────────────────────────┐
+│  Compute: CDE(Spark), CDW(Hive/Impala),      │
+│  DataHub, CDF(NiFi), CML                     │
+├──────────────────────────────────────────────┤
+│              SDX Layer                        │
+│  ┌──────────────┐  ┌───────────────────────┐ │
+│  │ Apache Ranger │  │    Apache Atlas       │ │
+│  │ (AuthZ/Policies│  │  (Metadata/Lineage)  │ │
+│  │  + Audit)     │  │  + Business Glossary  │ │
+│  └──────────────┘  └───────────────────────┘ │
+│       ▲ rangertagsync syncs tags ──────────►  │
+├──────────────────────────────────────────────┤
+│  Storage: HDFS, S3, ADLS, GCS               │
+└──────────────────────────────────────────────┘
+\**\**\`
 
-### Key Components
+### The 4 SDX Services
 
-**Apache Ranger** — Fine-grained, centralized authorization. Define policies like "User X can SELECT on table Y but cannot see column Z (masking)." Works across Hive, HDFS, Kafka, Solr, etc.
+1. **Data Lake** — Creates safe, governed data lakes. Integrates Ranger + Atlas + HMS. Policies persist even when compute clusters are destroyed and recreated.
 
-**Apache Atlas** — Metadata management and data governance. Provides:
-- Type system for defining entities (table, column, process)
-- Lineage tracking (where data came from, where it goes)
-- Classification/tagging (PII, GDPR, etc.)
-- Business glossary
+2. **Cloudera Data Catalog** — Search, organize, secure, and govern data. Built on Atlas. Used by data stewards to: browse/search/tag data assets, create authorization policies, audit data access, view lineage.
 
-**Key Properties of SDX:**
-1. **Persistent** — Metadata and policies survive cluster creation/deletion
-2. **Shared** — Same policies apply whether you query via Hive, Spark, or Impala
-3. **Portable** — Works on-prem and in any public cloud
-4. **Decoupled** — Security/governance is independent of compute
+3. **Replication Manager** — Copy, migrate, snapshot, and restore data between environments (on-prem to cloud, cloud to cloud). Supports DR and migration.
 
-### How It Works in Practice
-When a user runs a Spark query:
-1. Spark requests data access
-2. Ranger evaluates the user's policies → allows/denies/masks columns
-3. Atlas records the lineage (which tables were read, what transformations occurred)
-4. Audit logs are generated for compliance`,
+4. **Cloudera Observability** — Analyze and optimize workloads. Troubleshoot performance, identify bottlenecks, understand cost drivers.
+
+### Apache Ranger — Authorization Engine
+
+Ranger provides **fine-grained, centralized authorization** covering: Hive, HDFS, HBase, Kafka, NiFi, Solr, Spark, Atlas, Knox.
+
+**Two policy types:**
+
+**1. Resource-based policies** — Named resources (database, table, column):
+- Allow/Deny conditions: who has access to what with which permissions
+- Row-level filtering: restrict rows via a WHERE clause expression
+- Column masking: show partial/redacted/hashed values
+
+**2. Tag-based policies** — Classification-driven (Atlas tags):
+- Any column tagged **PII** in Atlas → Ranger automatically masks it for non-privileged users
+- No need to update Ranger policies when new tables inherit the tag via lineage propagation
+- The bridge: **rangertagsync** service polls Atlas and syncs classifications → Ranger
+
+**Column Masking Types in Ranger:**
+
+| Mask Type | Result |
+|-----------|--------|
+| Redact | Alphabetic chars become x, numeric become n |
+| Partial mask: show last 4 | Shows only last 4 characters |
+| Partial mask: show first 4 | Shows only first 4 characters |
+| Hash (SHA-256) | Deterministic anonymization |
+| Nullify | Replace with NULL |
+| Date: show year only | 1990-01-01 becomes 1990 |
+| Custom | UDF-based masking |
+
+### Atlas–Ranger Integration
+
+The key service: **rangertagsync** reads Atlas classifications via REST API → syncs to Ranger as tags → Ranger tag-based policies enforce masking/access controls automatically.
+
+**Default Ranger roles in Atlas:**
+- **admin** — full Atlas access
+- **rangertagsync** — reads classifications for tag policy enforcement
+- **rangerlookup** — reads classifications to validate policies at query time
+- **public** — read-only metadata access for all logged-in users
+
+### SDX Core Principles
+
+1. **Secure by design** — security baked in, not added later
+2. **Define once, enforce everywhere** — one Ranger policy applies to Hive, Spark, Impala simultaneously
+3. **Persistent** — metadata and policies survive ephemeral compute cluster lifecycles
+4. **Portable** — same governance model on-prem and across AWS, Azure, GCP
+5. **Multi-tenant** — RBAC + ABAC for different teams accessing the same data
+
+### End-to-End Flow: Query with SDX
+
+1. Analyst runs Hive query on CDW Virtual Warehouse
+2. Hive plugin calls Ranger → checks resource-based + tag-based policies
+3. If column is tagged \**PII\** → Ranger applies column masking (e.g., Hash)
+4. If row filter policy exists → WHERE clause applied automatically
+5. Query executes → Hive hook publishes lineage to Atlas via Kafka
+6. Audit event written for compliance (who accessed what, when)
+7. Atlas updates lineage graph with new \**hive_process\** entity`,
     codeBlocks: [],
     interviewTips: [
-      "SDX = Ranger (security) + Atlas (governance) as a shared layer",
-      "Emphasize that policies persist across ephemeral compute clusters",
-      "Mention column-level masking and row-level filtering via Ranger",
-      "SDX is what differentiates CDP from vanilla Hadoop distributions",
+      "SDX is NOT a product — it is the security/governance platform built into CDP",
+      "rangertagsync is the bridge: Atlas classifications → Ranger tag-based policies (automatic enforcement without policy rewrites)",
+      "Know all 7 column masking types in Ranger — Redact, Partial (last4/first4), Hash, Nullify, Year, Custom",
+      "Tag-based policies are more powerful than resource-based: new tables that inherit tags via Atlas lineage automatically get policies",
+      "SDX Data Lake persists Ranger policies and Atlas metadata even when DataHub/CDW clusters are deleted",
+      "Know Cloudera Navigator (old CDH) vs Atlas+SDX (CDP): Atlas adds custom type system, column-level lineage, Spark lineage, glossary, REST API",
     ],
   },
   {
@@ -137,70 +224,238 @@ When a user runs a Spark query:
     category: "Cloudera",
     icon: "🗺️",
     keyConcepts: [
-      "Type system (entities, classifications, relationships)",
-      "Hooks (Hive hook, Storm hook, Sqoop hook)",
-      "REST API",
-      "Lineage graph",
-      "Business glossary & terms",
+      "Type System: Entity, Struct, Classification, Relationship metatypes",
+      "DataSet + Process = lineage building blocks",
+      "qualifiedName — unique dedup key for all entities",
+      "Hooks publish to Kafka ATLAS_HOOK topic",
+      "JanusGraph (graph engine) + HBase (storage) + Solr (search)",
+      "ATLAS_HOOK (hooks → Atlas) and ATLAS_ENTITIES (Atlas → consumers)",
+      "REST API v2 — /v2/entity, /v2/lineage, /v2/search",
     ],
-    notes: `**Apache Atlas** is an open-source metadata management and governance framework for Hadoop ecosystems.
+    notes: `**Apache Atlas** (current version 2.4.0) is the open-source metadata management and governance framework at the heart of Cloudera's SDX.
 
-### Architecture
+### Architecture Components
 
-\`\`\`
-┌─────────────────────────────────┐
-│         Atlas UI / REST API     │
-├─────────────────────────────────┤
-│         Atlas Core Server       │
-│  ┌─────────┐  ┌──────────────┐ │
-│  │  Type    │  │  Graph       │ │
-│  │  System  │  │  Engine      │ │
-│  │          │  │  (JanusGraph)│ │
-│  └─────────┘  └──────────────┘ │
-├─────────────────────────────────┤
-│    Kafka (notifications)        │
-│    Solr (full-text search)      │
-│    HBase (graph storage)        │
-└─────────────────────────────────┘
-\`\`\`
+\**\**\`
+┌────────────────────────────────────────────────────┐
+│              APPLICATIONS                          │
+│   Atlas Admin UI  │  Apache Ranger (TagSync)       │
+├────────────────────────────────────────────────────┤
+│              INTEGRATION LAYER                     │
+│       REST API v2           │    Kafka Messaging    │
+├────────────────────────────────────────────────────┤
+│              ATLAS CORE SERVER                     │
+│   Type System  │  Graph Engine  │  Ingest/Export   │
+│                   (JanusGraph)                     │
+├────────────────────────────────────────────────────┤
+│              METADATA SOURCES (Hooks)              │
+│   Hive  │  Spark  │  HBase  │  Sqoop  │  Storm     │
+├────────────────────────────────────────────────────┤
+│              STORAGE & INDEXING                    │
+│       HBase (graph data)   │   Solr (search index) │
+└────────────────────────────────────────────────────┘
+\**\**\`
 
-### Type System
-Atlas uses a **type system** to model metadata:
-- **Entity types**: hive_table, hive_column, hive_db, hdfs_path, spark_process
-- **Classification types**: PII, Sensitive, GDPR, Financial
-- **Relationship types**: hive_table_columns (table → columns)
-- **Struct types**: reusable attribute groups
+| Component | Role |
+|-----------|------|
+| **Type System** | Defines metadata models (types) and instances (entities) |
+| **JanusGraph** | Graph database engine — persists metadata as a property graph |
+| **HBase** | Physical storage for JanusGraph (vertex and edge data) |
+| **Solr** | Full-text and attribute-based search index |
+| **Kafka** | Pub/sub for metadata events (ATLAS_HOOK and ATLAS_ENTITIES topics) |
+| **REST API v2** | CRUD for entities, types, lineage, search, glossary |
 
-### Hooks
-Hooks are agents that run inside compute engines and publish metadata events to Atlas via Kafka:
-- **Hive Hook** — captures CREATE TABLE, INSERT, SELECT lineage
-- **Sqoop Hook** — captures data import/export metadata
-- **Storm Hook** — captures topology metadata
-- **Spark Atlas Connector** — captures Spark job lineage
+### Type System — The Metadata Model
 
-### Lineage Graph
-Atlas tracks **data lineage** as a directed graph:
-- Nodes = entities (tables, columns, files)
-- Edges = processes (ETL jobs, queries)
-- Supports both **table-level** and **column-level** lineage
-- Lineage answers: "Where did this data come from?" and "What depends on this data?"
+**Metatypes** (the type-of-a-type):
 
-### REST API Examples
-- \`GET /api/atlas/v2/entity/guid/{guid}\` — get entity by GUID
-- \`GET /api/atlas/v2/search/basic?typeName=hive_table&query=sales\` — search
-- \`POST /api/atlas/v2/entity\` — create/update entity
-- \`GET /api/atlas/v2/lineage/{guid}?direction=BOTH&depth=5\` — get lineage
+| Metatype | Description |
+|----------|-------------|
+| **Primitive** | boolean, byte, int, long, float, double, string, date |
+| **Enum** | e.g., **hive_principal_type**: USER, ROLE, GROUP |
+| **Collection** | **array<T>**, **map<K,V>** |
+| **Entity** | First-class object with GUID identity |
+| **Struct** | Embedded value with NO independent GUID |
+| **Classification** | Tag attached to entities; propagates through lineage |
+| **Relationship** | First-class typed connection between two entity types |
+
+**System Base Type Hierarchy:**
+\**\**\`
+Referenceable  (qualifiedName — globally unique dedup key)
+  └─ Asset  (adds name, description, owner)
+       ├─ Infrastructure  (clusters, hosts)
+       ├─ DataSet  (hive_table, hbase_table, hdfs_path, kafka_topic...)
+       │     ← participates in lineage as source/target
+       └─ Process  (hive_process, spark_process...)
+             ├─ inputs: array<DataSet>
+             └─ outputs: array<DataSet>  ← this IS the lineage graph
+\**\**\`
+
+**Key insight**: **Process** is how lineage is modeled. A **hive_process** with **inputs=[table_A]** and **outputs=[table_B]** creates a lineage edge. The lineage graph is a **directed bipartite graph** of alternating DataSet and Process nodes.
+
+**qualifiedName convention** (used for deduplication — Atlas upserts on this):
+\**\**\`
+hive_db:     <dbName>@<clusterName>
+hive_table:  <dbName>.<tableName>@<clusterName>
+hive_column: <dbName>.<tableName>.<columnName>@<clusterName>
+\**\**\`
+Always lowercase for Hive entities.
+
+**Entity vs Struct:**
+- **Entity** has a GUID and can be referenced from other entities
+- **Struct** is embedded inside an entity — no independent GUID
+- Example: **hive_serde** is a Struct inside **hive_storagedesc**
+
+**isComposite attribute constraint:**
+- Marks child entity lifecycle as bound to parent
+- **hive_column** is composite within **hive_table** — delete table → columns auto-deleted
+- Enforced by the **ownedRef** constraint in attribute definitions
+
+### Hooks and Kafka Notification Flow
+
+\**\**\`
+Data Source (Hive/Spark/etc.)
+      │ post-execution hook intercepts
+      ▼
+AtlasHook (in-process, async queue)
+      │
+      ▼ publishes JSON messages
+Kafka: ATLAS_HOOK  ─────────────────────────────────────┐
+                                               Atlas Server reads
+                                               NotificationHookConsumer
+                                                        │
+                                           Resolves GUIDs, creates/updates entities
+                                                        │
+                                           Publishes events to:
+                                           Kafka: ATLAS_ENTITIES  ──► Ranger, Audit, custom consumers
+\**\**\`
+
+**Kafka Topics:**
+- **ATLAS_HOOK** — hooks publish metadata events TO Atlas
+- **ATLAS_ENTITIES** — Atlas broadcasts change events FROM Atlas to consumers
+- **ATLAS_SPARK_HOOK** — dedicated topic for Spark Atlas Connector
+
+**Hive Hook** (**org.apache.atlas.hive.hook.HiveHook**):
+- Registered in **hive-site.xml** as **hive.exec.post.hooks**
+- Captures: CREATE DATABASE, CREATE TABLE/VIEW, CREATE TABLE AS SELECT (CTAS), LOAD, IMPORT, EXPORT, INSERT, ALTER TABLE/VIEW
+- Creates entities: **hive_db**, **hive_table**, **hive_column**, **hive_storagedesc**, **hive_process**, **hive_column_lineage**
+- Recommended: **atlas.hook.hive.synchronous=false** (async — don't block query completion)
+- Queue size: **atlas.hook.hive.queueSize=10000**
+
+**Column-Level Lineage** — **hive_column_lineage** entities extend **Process**:
+- **inputs** = source **hive_column** entities
+- **outputs** = target **hive_column** entities
+- **dependencyType**: SIMPLE (direct copy), EXPRESSION (SQL transform), SCRIPT (UDF)
+
+**Spark Atlas Connector (SAC)** uses two Kafka topics simultaneously:
+- **ATLAS_HOOK** — HMS hook sends table entities (hive_db, hive_table, hive_column)
+- **ATLAS_SPARK_HOOK** — SAC sends **spark_process** entity with inputs/outputs
+
+**Bulk import** for existing Hive metadata:
+\**\**\`
+<atlas>/hook-bin/import-hive.sh
+<atlas>/hook-bin/import-hive.sh -d mydb -t mytable
+\**\**\`
+
+### REST API Key Endpoints
+
+\**\**\`
+# Entity operations
+POST /v2/entity                                   # create/update entity
+GET  /v2/entity/guid/{guid}                       # get by GUID
+GET  /v2/entity/uniqueAttribute/type/{type}?attr:qualifiedName=default.customers@primary
+DELETE /v2/entity/guid/{guid}
+GET  /v2/entity/{guid}/audit                      # audit history
+
+# Classification operations
+POST /v2/entity/guid/{guid}/classifications       # add classification
+PUT  /v2/entity/guid/{guid}/classifications       # update classification
+DELETE /v2/entity/guid/{guid}/classification/{name}
+POST /v2/entity/bulk/classification               # add to multiple entities
+
+# Type operations
+GET  /v2/types/typedefs                           # all types
+POST /v2/types/typedefs                           # create types
+GET  /v2/types/entitydef/name/{typeName}
+
+# Search operations
+GET  /v2/search/basic?typeName=hive_table&classification=PII&limit=25
+GET  /v2/search/dsl?query=hive_table+where+name%3D"customers"
+GET  /v2/search/fulltext?query=customers
+
+# Lineage operations
+GET  /v2/lineage/{guid}?direction=BOTH&depth=3
+\**\**\`
+
+**Lineage response contains:**
+- **guidEntityMap** — map of GUID → entity display info
+- **relations** — list of {fromEntityId, toEntityId, relationshipId}
+- **lineageDirection** — INPUT (upstream), OUTPUT (downstream), BOTH
 
 ### Business Glossary
-- Define business terms (e.g., "Revenue", "Active Customer")
-- Link terms to technical entities (hive_table.sales → "Revenue")
-- Enables business users to discover data using business vocabulary`,
-    codeBlocks: [],
+
+Structure: Glossary → Categories → Terms → linked to entities
+
+Term relationships: **synonyms**, **antonyms**, **seeAlso**, **isA**, **classifies**, **preferredTerms**
+
+**Powerful integration**: When a glossary term has an associated classification, that classification is automatically applied to all entities assigned the term — bulk-tagging without individual entity updates.
+
+\**\**\`
+Glossary "Banking"
+  ├─ Category: "Customer"
+  │     └─ Term: "Customer ID"  ──linked to──►  customers.cust_id (hive_column)
+  └─ Category: "Finance"
+        └─ Term: "Net Revenue"  ──linked to──►  orders.net_amt (hive_column)
+\**\**\``,
+    codeBlocks: [
+      {
+        title: "Create a classification via REST API",
+        language: "bash",
+        code: `# Create a PII classification type
+curl -X POST "https://atlas-host:21000/api/atlas/v2/types/typedefs" \\
+  -H "Content-Type: application/json" \\
+  -u admin:admin \\
+  -d '{
+    "classificationDefs": [{
+      "name": "PII",
+      "description": "Personally Identifiable Information",
+      "attributeDefs": [
+        {"name": "source", "typeName": "string"},
+        {"name": "region", "typeName": "string"}
+      ]
+    }]
+  }'
+
+# Apply PII classification to a Hive column entity
+curl -X POST "https://atlas-host:21000/api/atlas/v2/entity/guid/COLUMN-GUID/classifications" \\
+  -H "Content-Type: application/json" \\
+  -u admin:admin \\
+  -d '[{
+    "typeName": "PII",
+    "propagate": true,
+    "attributes": {"region": "EU"}
+  }]'
+
+# Search for all PII-tagged tables
+curl -G "https://atlas-host:21000/api/atlas/v2/search/basic" \\
+  --data-urlencode "typeName=hive_table" \\
+  --data-urlencode "classification=PII" \\
+  --data-urlencode "limit=25" \\
+  -u admin:admin
+
+# Get lineage (both directions, depth 3)
+curl "https://atlas-host:21000/api/atlas/v2/lineage/GUID?direction=BOTH&depth=3" \\
+  -u admin:admin`,
+      },
+    ],
     interviewTips: [
-      "Know the type system: entity, classification, relationship",
-      "Explain hooks — how metadata gets into Atlas automatically",
-      "Be ready to draw the lineage graph concept on a whiteboard",
-      "Mention JanusGraph as the underlying graph database",
+      "Process type with inputs/outputs arrays IS the lineage model — draw this in interviews",
+      "qualifiedName is the dedup key: <db>.<table>@<cluster>. Hooks use it to upsert, not duplicate.",
+      "Entity vs Struct: Entity has GUID (standalone), Struct is embedded (no GUID)",
+      "Hive hook is async (synchronous=false) so Hive queries don't slow down waiting for Atlas",
+      "ATLAS_HOOK = hooks → Atlas; ATLAS_ENTITIES = Atlas → consumers (Ranger/audit). Know both.",
+      "isComposite + ownedRef: deleting a table cascades to its columns",
+      "JanusGraph uses HBase for graph storage and Solr for search — separate concerns",
     ],
   },
   {
@@ -209,62 +464,133 @@ Atlas tracks **data lineage** as a directed graph:
     category: "Cloudera",
     icon: "📊",
     keyConcepts: [
-      "Table-level vs column-level lineage",
-      "Atlas entities and processes",
-      "Data catalogue = searchable metadata inventory",
-      "Business glossary",
-      "Impact analysis & root cause analysis",
+      "Table-level vs column-level lineage (hive_process vs hive_column_lineage)",
+      "Classification propagation through lineage graph",
+      "3 governance roles: Data Steward, Data Curator, Data Consumer",
+      "Impact analysis (downstream) vs root cause analysis (upstream)",
+      "Cloudera Data Catalog built on Apache Atlas",
+      "Business glossary bridges technical metadata to business vocabulary",
+      "GDPR, PII, SOX compliance use cases",
     ],
-    notes: `### Data Lineage
+    notes: `### Data Lineage — Deep Dive
 
-**Data lineage** tracks the origin, movement, and transformation of data through a system.
+**Data lineage** tracks the origin, movement, and transformation of data through a system. In Atlas, lineage is modeled as a **directed bipartite graph** alternating between **DataSet** and **Process** nodes.
 
-**Table-Level Lineage** — Shows which tables feed into which tables:
-\`\`\`
-raw_orders → cleaned_orders → order_summary → dashboard_revenue
-\`\`\`
+**Table-Level Lineage** (via **hive_process** entities):
+\**\**\`
+hdfs_path (raw S3)
+    └──► hive_process (Spark ingest job)
+              └──► hive_table (raw_orders)
+                        └──► hive_process (Hive CTAS clean)
+                                  └──► hive_table (cleaned_orders)
+                                            └──► hive_process (aggregation)
+                                                      └──► hive_table (order_summary)
+\**\**\`
 
-**Column-Level Lineage** — Tracks transformations at the column level:
-\`\`\`
-raw_orders.amount → cleaned_orders.amount_usd → order_summary.total_revenue
-\`\`\`
-Column-level lineage is more granular and useful for compliance (GDPR "right to know").
+**Column-Level Lineage** (via **hive_column_lineage** entities):
+\**\**\`
+raw_orders.amount    ──SIMPLE──►    cleaned_orders.amount_usd
+raw_orders.amount    ──EXPRESSION──► order_summary.total_revenue
+   (expression: "SUM(amount_usd) GROUP BY customer_id")
+\**\**\`
 
-**Use Cases:**
-- **Impact Analysis**: "If I change column X, what downstream reports break?"
-- **Root Cause Analysis**: "This dashboard shows wrong numbers — where did the data come from?"
-- **Compliance**: "Show me every transformation applied to PII data"
+**Column dependency types:**
+- **SIMPLE** — output column has same value as input (no transformation)
+- **EXPRESSION** — output is produced by a SQL expression
+- **SCRIPT** — output transformed by a user script / UDF
+
+### Classification Propagation Through Lineage
+
+When you tag a source entity with a classification (e.g., **PII**), Atlas automatically propagates it to all downstream entities in the lineage graph.
+
+**Example:**
+\**\**\`
+HDFS file (tagged PII)
+    └──► employees table     ← inherits PII automatically
+              └──► us_employees view  ← inherits PII automatically
+                        └──► uk_employees view  ← inherits PII automatically
+\**\**\`
+
+**Propagation controls:**
+1. **Per-classification flag**: **propagate: true/false** on each classification association
+2. **Per-lineage-edge flag**: disable propagation through a specific edge
+3. **Blocked classifications on an edge**: useful when a derived view MASKS a PII column — block PII from propagating to that edge
+
+**Deletion cascade:**
+- If entity is deleted mid-lineage with no alternate path → classification removed from all downstream entities
+- If alternate path exists → classification retained via alternate route
+
+**Notifications**: Every propagation change emits events to **ATLAS_ENTITIES** Kafka topic for each affected entity.
 
 ### Data Cataloguing
 
-A **data catalogue** is a searchable inventory of all data assets in an organization.
+**Cloudera Data Catalog** (the product, built on Atlas) provides:
 
-**Key Features:**
-1. **Discovery** — Search for tables, columns, files by name, tag, or business term
-2. **Classification** — Auto-tag data as PII, financial, sensitive
-3. **Documentation** — Business descriptions, owners, stewards
-4. **Lineage** — Visual graph of data flow
-5. **Access Control Integration** — Catalogue links to Ranger for permission checks
+1. **Discovery** — Search data assets by type, classification, attribute, business glossary term, or free-text using Atlas DSL (SQL-like query language)
+2. **Metadata enrichment** — Auto-classifies data via hooks; data stewards add business descriptions
+3. **Access governance** — Create authorization policies by file, table, column, row
+4. **Audit trails** — Track what data a user accessed and when
+5. **Lineage visualization** — Interactive UI showing the complete data journey
 
-**Atlas as a Data Catalogue:**
-- Entities represent data assets (tables, columns, databases)
-- Classifications act as tags (PII, GDPR)
-- Business glossary maps technical names to business terms
-- Search API enables discovery
-- Lineage API enables impact/root cause analysis
+**Three governance roles:**
 
-### How Cataloguing Works in Practice
-1. Hive Hook publishes \`CREATE TABLE\` event → Atlas creates entity
-2. Atlas auto-classifies columns matching PII patterns (SSN, email)
-3. Data steward adds business glossary term "Customer Revenue"
-4. Analyst searches catalogue for "revenue" → finds the table
-5. Analyst views lineage → understands data flow before using it`,
+| Role | Responsibility |
+|------|----------------|
+| **Data Steward** | Defines governance rules, creates classifications, owns glossary, creates Ranger policies |
+| **Data Curator** | Assigns classifications and glossary terms to specific datasets |
+| **Data Consumer** | Searches for, discovers, and consumes governed datasets |
+
+### Business Glossary — Bridging Business to Technical
+
+\**\**\`
+Glossary: "Banking"
+  Category: "Customer"
+    Term: "Customer ID"
+      ├─ assigned to: customers.cust_id (hive_column)
+      ├─ synonyms: "client_id", "user_id"
+      └─ classification: PII  ← auto-applies PII to customers.cust_id
+  Category: "Finance"
+    Term: "Net Revenue"
+      └─ assigned to: orders.net_amt (hive_column)
+\**\**\`
+
+When a term with a classification is assigned to an entity, the classification auto-applies — bulk-tagging without manually editing each entity.
+
+### Use Cases
+
+**GDPR / PII Compliance:**
+1. Tag **customers.ssn** with **PII** classification
+2. Propagates to **customer_summary.ssn**, **eu_customers.ssn** automatically
+3. Ranger masking policies apply to all **PII** tagged columns
+4. Audit trail shows who accessed PII data — audit ready
+
+**Impact Analysis (downstream lineage):**
+- "If I drop **raw_orders** table, what breaks?"
+- Query: **GET /v2/lineage/{raw_orders_guid}?direction=OUTPUT&depth=10**
+- Finds: cleaned_orders, order_summary, revenue_dashboard — prevent breaking downstream
+
+**Root Cause Analysis (upstream lineage):**
+- "Why does the revenue dashboard show wrong numbers?"
+- Query: **GET /v2/lineage/{revenue_dashboard_guid}?direction=INPUT&depth=10**
+- Trace back to source HDFS file, find which ETL job introduced the error
+
+**Multi-Tenancy Data Masking:**
+- Tag **SENSITIVE** columns in Atlas
+- Ranger policies: data engineers see real values; analysts see masked values
+- No schema changes — entirely policy-driven
+
+**ETL Pipeline Auditing:**
+- Each Spark job → **spark_process** entity in Atlas
+- Full provenance: raw S3 file → Spark ingest → Hive table → BI view
+- Each step includes job user, start/end time, query text, cluster name`,
     codeBlocks: [],
     interviewTips: [
-      "Distinguish table-level vs column-level lineage clearly",
-      "Connect lineage to compliance use cases (GDPR, SOX)",
-      "Explain how Atlas serves as both lineage tracker AND catalogue",
-      "Mention impact analysis as a key business value",
+      "Column-level lineage is captured as hive_column_lineage entities (subtype of Process) — know the 3 dependency types: SIMPLE, EXPRESSION, SCRIPT",
+      "Propagation is automatic downstream but controllable per-edge and per-classification",
+      "Impact analysis = OUTPUT direction lineage; Root cause = INPUT direction lineage",
+      "Business glossary term + classification = bulk-tagging all linked technical entities",
+      "For GDPR: tag once in Atlas → Ranger enforces masking everywhere automatically across Hive, Spark, Impala",
+      "3 roles cold: Data Steward (defines rules), Data Curator (assigns tags), Data Consumer (uses data)",
     ],
   },
   {
@@ -273,55 +599,109 @@ A **data catalogue** is a searchable inventory of all data assets in an organiza
     category: "Cloudera",
     icon: "⚡",
     keyConcepts: [
-      "RDD / DataFrame / Dataset",
-      "Transformations vs Actions",
-      "MapReduce phases: Map → Shuffle → Reduce",
-      "In-memory processing vs disk I/O",
-      "DAG execution engine",
+      "MapReduce: Map → Shuffle/Sort → Reduce (disk-based, slow for iterative jobs)",
+      "Spark: in-memory DAG engine, 10–100x faster",
+      "RDD (fault-tolerant via lineage) vs DataFrame (Catalyst-optimized) vs Dataset (type-safe)",
+      "Transformations (lazy) vs Actions (trigger execution)",
+      "Hive vs Impala: batch ETL vs low-latency interactive",
+      "CDE = managed Spark + Airflow on Kubernetes",
+      "Spark Atlas Connector captures Spark lineage into Atlas",
     ],
     notes: `### MapReduce
 
-**MapReduce** is a programming model for distributed data processing:
+**MapReduce** is a batch processing model for distributed data built into Hadoop.
 
-1. **Map Phase** — Each mapper reads a split of input, applies a function, outputs key-value pairs
-2. **Shuffle & Sort** — Framework groups all values by key across mappers
-3. **Reduce Phase** — Each reducer processes all values for a key, outputs final result
+**Three phases:**
+1. **Map Phase** — Each mapper reads an input split, applies a user function, emits (key, value) pairs
+2. **Shuffle & Sort** — Framework groups all values by key across mappers, sorts them, delivers to reducers
+3. **Reduce Phase** — Each reducer receives all values for a key, applies aggregation/summary logic, writes output to HDFS
 
 **Limitations:**
-- Writes intermediate results to disk (HDFS) between stages → slow
-- Only two phases (map + reduce) → complex jobs need chaining
-- No iterative processing support → bad for ML algorithms
-- High latency for interactive queries
+- Writes intermediate results to **HDFS disk** between every Map and Reduce stage → very slow for multi-stage pipelines
+- Only two phases per job → complex workflows need job chaining (Oozie)
+- No iterative processing → terrible for ML algorithms (each iteration = full MR job)
+- High latency (minutes per job) → unsuitable for interactive queries
 
 ### Apache Spark
 
-**Spark** is an in-memory distributed computing engine that replaces MapReduce.
+**Spark** is an in-memory distributed computing engine that **replaces MapReduce** for most workloads.
 
 **Core Abstractions:**
-- **RDD (Resilient Distributed Dataset)** — Immutable, partitioned collection. Low-level API. Fault-tolerant via lineage.
-- **DataFrame** — Distributed table with named columns. Optimized by Catalyst query planner. Preferred for ETL.
-- **Dataset** — Type-safe DataFrame (Java/Scala only). Combines RDD type-safety with DataFrame optimizations.
 
-**Transformations vs Actions:**
-- **Transformations** (lazy): \`map\`, \`filter\`, \`groupBy\`, \`join\` — build a DAG, don't execute
-- **Actions** (trigger execution): \`count\`, \`collect\`, \`save\`, \`show\` — trigger the DAG
+| Abstraction | Description | When to Use |
+|-------------|-------------|-------------|
+| **RDD** | Immutable, partitioned collection. Low-level. Fault-tolerant via lineage recomputation. | Fine-grained control, unstructured data |
+| **DataFrame** | Distributed table with named columns. Optimized by Catalyst. | ETL, SQL-like operations, structured data |
+| **Dataset** | Type-safe DataFrame (Java/Scala only). Combines RDD safety + DataFrame optimization. | When you need compile-time type checking |
 
-**Why Spark is faster:**
-1. **In-memory caching** — intermediate results stay in RAM
-2. **DAG execution** — optimizes the entire job as a graph, not just map+reduce
-3. **Pipelining** — multiple transformations fused into single stage
-4. **Catalyst optimizer** — logical + physical plan optimization for DataFrames
+**Transformations (lazy — build the DAG):**
+\**filter\**, \**map\**, \**flatMap\**, \**groupBy\**, \**join\**, \**select\**, \**withColumn\**, \**union\**
+
+**Actions (trigger execution):**
+\**count()\**, \**collect()\**, \**show()\**, \**save()\**, \**write.parquet()\**, \**foreach()\**
+
+**Why Spark is Faster:**
+1. **In-memory caching** — intermediate results stay in RAM (configurable with **.cache()** or **.persist()**)
+2. **DAG execution** — entire job compiled into a DAG and optimized holistically
+3. **Pipelining** — multiple transformations fused into a single task (no disk write between filter + map)
+4. **Catalyst optimizer** — logical plan → physical plan optimization for DataFrames (predicate pushdown, column pruning)
+5. **Tungsten engine** — binary memory management, code generation for CPU efficiency
 
 ### Spark vs MapReduce Comparison
 
-| Feature | MapReduce | Spark |
-|---------|-----------|-------|
-| Speed | Disk-based, slow | In-memory, 10–100x faster |
-| Ease of use | Verbose Java API | Concise API (Python/Scala/Java/R) |
-| Processing | Batch only | Batch + Streaming + ML + Graph |
-| Fault tolerance | Replication | RDD lineage recomputation |
-| Iterative jobs | Poor (disk I/O each iteration) | Excellent (cache in memory) |
-| Ecosystem | Hadoop only | Standalone, YARN, K8s, Mesos |`,
+| Feature | MapReduce | Apache Spark |
+|---------|-----------|-------------|
+| Speed | Disk-based → slow | In-memory → 10–100x faster |
+| API | Verbose Java API | Python, Scala, Java, R, SQL |
+| Processing modes | Batch only | Batch + Streaming + ML + Graph |
+| Fault tolerance | HDFS replication | RDD lineage recomputation |
+| Iterative jobs | Terrible (disk I/O every step) | Excellent (cache in memory) |
+| Multi-stage jobs | Requires Oozie chaining | Single DAG handles complex pipelines |
+| Run on | YARN (Hadoop) | YARN, Kubernetes, Standalone, Mesos |
+
+### Hive vs Impala (Cloudera-specific)
+
+Cloudera interviews often ask this — both query HDFS/Hive Metastore:
+
+| Feature | Hive | Impala |
+|---------|------|--------|
+| Engine | MapReduce / Tez | MPP (Massively Parallel Processing) in memory |
+| Latency | High (minutes) | Low (seconds) |
+| Best for | Batch ETL, large data processing | Interactive/ad-hoc queries, BI dashboards |
+| Fault tolerance | High | Lower (query fails on node failure) |
+| Memory | Low requirements | Requires more RAM |
+| SQL dialect | HiveQL | Impala SQL (closer to standard SQL) |
+
+**Rule of thumb**: Use Hive for large batch ETL; use Impala when response time matters (dashboards, data exploration).
+
+### Spark in Cloudera CDP
+
+**CDE (Cloudera Data Engineering)** — Managed Spark + Airflow on Kubernetes. CDP's recommended way to run Spark in production:
+- Automatic cluster management (no manual Spark configuration)
+- Apache Airflow for job orchestration and scheduling
+- Pipeline monitoring, visual DAG debugger
+- Integration with SDX (Ranger policies, Atlas lineage)
+
+**Spark Atlas Connector (SAC)** — Automatically captures Spark job lineage into Atlas:
+- Publishes to **ATLAS_SPARK_HOOK** Kafka topic
+- Creates **spark_process** entities with input/output DataSet references
+- Hive Metastore hook publishes table entities to **ATLAS_HOOK** separately
+- Atlas correlates both topics regardless of arrival order
+
+### Spark Execution Model
+
+\**\**\`
+Application
+  └─ SparkContext / SparkSession
+       └─ Job (triggered by action)
+             └─ Stage (separated by wide transformations — shuffle)
+                   └─ Task (one per partition)
+                         └─ Executor (runs tasks on worker nodes)
+\**\**\`
+
+**Wide vs Narrow transformations:**
+- **Narrow**: **filter**, **map** — data stays in same partition, pipelined
+- **Wide**: **groupBy**, **join**, **distinct** — requires shuffle across partitions, creates a stage boundary`,
     codeBlocks: [
       {
         title: "MapReduce WordCount (Java)",
@@ -354,20 +734,51 @@ A **data catalogue** is a searchable inventory of all data assets in an organiza
 }`,
       },
       {
-        title: "Spark WordCount (concise)",
+        title: "Spark equivalent — DataFrame API",
         language: "python",
-        code: `# Spark DataFrame API
+        code: `# Spark DataFrame API (Catalyst-optimized)
+from pyspark.sql.functions import explode, split, col, desc
+
 df = spark.read.text("input.txt")
-words = df.select(explode(split(col("value"), " ")).alias("word"))
-word_counts = words.groupBy("word").count().orderBy(desc("count"))
-word_counts.show()`,
+word_counts = (
+    df.select(explode(split(col("value"), "\\\\s+")).alias("word"))
+      .filter(col("word") != "")
+      .groupBy("word")
+      .count()
+      .orderBy(desc("count"))
+)
+word_counts.show(20)
+
+# Cache intermediate result for iterative use
+word_counts.cache()
+
+# Write as Parquet (columnar, compressed — preferred in CDP)
+word_counts.write.mode("overwrite").parquet("s3a://bucket/word-counts/")`,
+      },
+      {
+        title: "Spark job tuning tips",
+        language: "bash",
+        code: `# Submit Spark job on Kubernetes (CDE-style)
+spark-submit \\
+  --master k8s://https://k8s-api:443 \\
+  --deploy-mode cluster \\
+  --conf spark.executor.instances=4 \\
+  --conf spark.executor.memory=8g \\
+  --conf spark.executor.cores=2 \\
+  --conf spark.sql.shuffle.partitions=200 \\  # default 200, tune to 2x-3x cores
+  --conf spark.sql.adaptive.enabled=true \\    # AQE: auto-optimize at runtime
+  --conf spark.sql.adaptive.coalescePartitions.enabled=true \\
+  --conf spark.serializer=org.apache.spark.serializer.KryoSerializer \\
+  my_job.py`,
       },
     ],
     interviewTips: [
-      "Know the 3 MapReduce phases cold: Map → Shuffle/Sort → Reduce",
-      "Explain why Spark is faster (in-memory, DAG, pipelining)",
-      "Know RDD vs DataFrame vs Dataset and when to use each",
-      "Transformations are lazy, actions trigger execution",
+      "MapReduce 3 phases cold: Map → Shuffle & Sort → Reduce. Intermediate results written to HDFS disk.",
+      "Spark wins: in-memory, DAG (holistic optimization), pipelining (no disk between narrow transforms), Catalyst",
+      "Hive = batch ETL (high latency, fault-tolerant); Impala = interactive queries (MPP, low latency, more RAM)",
+      "RDD = low-level, type-safe via generics, fault-tolerant via lineage; DataFrame = Catalyst-optimized, preferred for ETL",
+      "Narrow transforms (filter/map) pipellined in one stage; Wide transforms (groupBy/join) create shuffle + stage boundary",
+      "In CDP: use CDE for Spark, not raw spark-submit; CDE gives you Airflow + monitoring + SDX integration",
     ],
   },
 
@@ -394,13 +805,13 @@ word_counts.show()`,
 | Crash impact | Isolated | Can crash entire process |
 
 ### Thread Lifecycle
-\`\`\`
+\**\**\`
 NEW → (start()) → RUNNABLE → (scheduler) → RUNNING
   → BLOCKED (waiting for lock)
   → WAITING (wait(), join())
   → TIMED_WAITING (sleep(), wait(timeout))
   → TERMINATED (run() completes)
-\`\`\`
+\**\**\`
 
 ### Creating Threads
 1. **Extend Thread** — simple but can't extend another class
@@ -414,7 +825,7 @@ NEW → (start()) → RUNNABLE → (scheduler) → RUNNING
 
 ### What is synchronization?
 Synchronization ensures only one thread at a time can execute a critical section. In Java:
-- **Synchronized method**: locks the \`this\` object (or Class object for static)
+- **Synchronized method**: locks the \**this\** object (or Class object for static)
 - **Synchronized block**: locks a specific object — more granular
 - **Reentrant**: same thread can re-acquire a lock it already holds`,
     codeBlocks: [
@@ -504,15 +915,15 @@ A **blocking queue** is a thread-safe queue that:
 - **Blocks on take()** when the queue is empty (consumer waits)
 
 ### Built-in Java Implementations
-- \`ArrayBlockingQueue\` — fixed-size, backed by array
-- \`LinkedBlockingQueue\` — optionally bounded, backed by linked nodes
-- \`PriorityBlockingQueue\` — unbounded, elements sorted by priority
-- \`SynchronousQueue\` — zero-capacity, handoff between threads
+- \**ArrayBlockingQueue\** — fixed-size, backed by array
+- \**LinkedBlockingQueue\** — optionally bounded, backed by linked nodes
+- \**PriorityBlockingQueue\** — unbounded, elements sorted by priority
+- \**SynchronousQueue\** — zero-capacity, handoff between threads
 
 ### wait/notify Mechanics
-- \`wait()\` — releases the lock, puts thread in WAITING state until notified
-- \`notify()\` — wakes one arbitrary waiting thread (it still needs to reacquire the lock)
-- \`notifyAll()\` — wakes all waiting threads (they compete for the lock)
+- \**wait()\** — releases the lock, puts thread in WAITING state until notified
+- \**notify()\** — wakes one arbitrary waiting thread (it still needs to reacquire the lock)
+- \**notifyAll()\** — wakes all waiting threads (they compete for the lock)
 - **Must be called inside a synchronized block** on the same object
 - Always use a **while loop** (not if) to re-check condition after waking — spurious wakeups!`,
     codeBlocks: [
@@ -570,9 +981,9 @@ A **blocking queue** is a thread-safe queue that:
     ],
     notes: `### ScheduledExecutorService
 The modern way to schedule tasks in Java:
-- \`schedule(Runnable, delay, unit)\` — one-shot delayed execution
-- \`scheduleAtFixedRate(Runnable, initialDelay, period, unit)\` — repeat at fixed intervals
-- \`scheduleWithFixedDelay(Runnable, initialDelay, delay, unit)\` — fixed delay between end of one and start of next
+- \**schedule(Runnable, delay, unit)\** — one-shot delayed execution
+- \**scheduleAtFixedRate(Runnable, initialDelay, period, unit)\** — repeat at fixed intervals
+- \**scheduleWithFixedDelay(Runnable, initialDelay, delay, unit)\** — fixed delay between end of one and start of next
 
 ### Timer vs ScheduledExecutorService
 | Feature | Timer | ScheduledExecutorService |
@@ -586,7 +997,7 @@ The modern way to schedule tasks in Java:
 A common interview question: build a scheduler that accepts jobs with scheduled times and executes them.
 - Use a **PriorityQueue** (min-heap) ordered by execution time
 - A worker thread sleeps until the next job's scheduled time
-- Use \`wait(timeout)\` to sleep precisely`,
+- Use \**wait(timeout)\** to sleep precisely`,
     codeBlocks: [
       {
         title: "Custom Job Scheduler",
@@ -778,13 +1189,13 @@ The BlockingQueue version is preferred in real code but interviewers want to see
       "InheritableThreadLocal",
     ],
     notes: `### What is ThreadLocal?
-\`ThreadLocal<T>\` provides **per-thread isolated variables**. Each thread that accesses a ThreadLocal gets its own independent copy.
+\**ThreadLocal<T>\** provides **per-thread isolated variables**. Each thread that accesses a ThreadLocal gets its own independent copy.
 
 ### How It Works Internally
-- Each \`Thread\` object has a \`ThreadLocal.ThreadLocalMap\` field
-- The map's keys are \`ThreadLocal\` instances (as WeakReferences)
+- Each \**Thread\** object has a \**ThreadLocal.ThreadLocalMap\** field
+- The map's keys are \**ThreadLocal\** instances (as WeakReferences)
 - The map's values are the actual stored objects
-- \`get()\` looks up the current thread's map → finds entry for this ThreadLocal
+- \**get()\** looks up the current thread's map → finds entry for this ThreadLocal
 
 ### Common Use Cases
 1. **SimpleDateFormat** — not thread-safe, use ThreadLocal to give each thread its own instance
@@ -796,7 +1207,7 @@ The BlockingQueue version is preferred in real code but interviewers want to see
 In thread pools (e.g., Tomcat), threads are reused. If you set a ThreadLocal but never remove it:
 - The value stays in the thread's map forever
 - Can cause ClassLoader leaks in web apps
-- **Always call \`threadLocal.remove()\` in a finally block**
+- **Always call \**threadLocal.remove()\** in a finally block**
 
 ### InheritableThreadLocal
 Child threads inherit values from parent thread's InheritableThreadLocal. Useful for propagating context (e.g., trace IDs) to child threads.`,
@@ -876,16 +1287,16 @@ public static String formatDate(Date date) {
 - **Much better concurrency** — multiple threads can read/write simultaneously
 
 ### How ConcurrentHashMap Works (Java 8+)
-\`\`\`
+\**\**\`
 Bucket 0: [Node] → [Node] → [Node]     ← synchronized on head node
 Bucket 1: [TreeNode] → ...               ← treeified if > 8 nodes
 Bucket 2: (empty)
 Bucket 3: [Node]                         ← CAS for simple insert
 ...
-\`\`\`
+\**\**\`
 
-1. **Read operations** (\`get\`): NO locking, use volatile reads
-2. **Write operations** (\`put\`): CAS on empty bucket; synchronized on head node if occupied
+1. **Read operations** (\**get\**): NO locking, use volatile reads
+2. **Write operations** (\**put\**): CAS on empty bucket; synchronized on head node if occupied
 3. **Treeification**: if a bucket has > 8 entries (and table size ≥ 64), convert to red-black tree for O(log n) lookup
 
 ### Key Differences
@@ -945,7 +1356,7 @@ long sum = map.reduceValues(2, Long::sum);`,
 Creating a new Thread per task is expensive (OS-level thread creation). Thread pools reuse a fixed number of threads.
 
 ### ThreadPoolExecutor Parameters
-\`\`\`java
+\**\**\`java
 new ThreadPoolExecutor(
     corePoolSize,     // threads kept alive even when idle
     maximumPoolSize,  // max threads allowed
@@ -955,13 +1366,13 @@ new ThreadPoolExecutor(
     threadFactory,    // custom thread creation
     rejectionHandler  // what to do when pool + queue are full
 )
-\`\`\`
+\**\**\`
 
 ### Pre-built Pools
-- \`Executors.newFixedThreadPool(n)\` — exactly n threads, unbounded queue
-- \`Executors.newCachedThreadPool()\` — 0 core, Integer.MAX_VALUE max, SynchronousQueue
-- \`Executors.newSingleThreadExecutor()\` — 1 thread, guarantees ordering
-- \`Executors.newScheduledThreadPool(n)\` — for delayed/periodic tasks
+- \**Executors.newFixedThreadPool(n)\** — exactly n threads, unbounded queue
+- \**Executors.newCachedThreadPool()\** — 0 core, Integer.MAX_VALUE max, SynchronousQueue
+- \**Executors.newSingleThreadExecutor()\** — 1 thread, guarantees ordering
+- \**Executors.newScheduledThreadPool(n)\** — for delayed/periodic tasks
 
 ### Rejection Policies (when queue is full)
 1. **AbortPolicy** (default) — throws RejectedExecutionException
@@ -970,8 +1381,8 @@ new ThreadPoolExecutor(
 4. **DiscardOldestPolicy** — drops oldest queued task, retries
 
 ### Future vs CompletableFuture
-- \`Future\` — blocking \`get()\`, no chaining, limited
-- \`CompletableFuture\` — non-blocking, composable, supports \`thenApply\`, \`thenCombine\`, \`exceptionally\``,
+- \**Future\** — blocking \**get()\**, no chaining, limited
+- \**CompletableFuture\** — non-blocking, composable, supports \**thenApply\**, \**thenCombine\**, \**exceptionally\**`,
     codeBlocks: [
       {
         title: "ExecutorService patterns",
@@ -1045,23 +1456,23 @@ System.out.println("Completed: " + executor.getCompletedTaskCount());`,
 - Resolved at **runtime** based on actual object type (**dynamic dispatch**)
 - Return type must be same or **covariant** (subtype)
 - Access modifier must be **same or wider** (private → protected → public)
-- Cannot override: \`static\`, \`final\`, \`private\` methods
-- Use \`@Override\` annotation to catch mistakes at compile time
+- Cannot override: \**static\**, \**final\**, \**private\** methods
+- Use \**@Override\** annotation to catch mistakes at compile time
 
 ### Dynamic Dispatch
 When you call a method on a superclass reference pointing to a subclass object, Java calls the **overridden** version at runtime:
-\`\`\`
+\**\**\`
 Animal a = new Dog();
 a.speak(); // calls Dog.speak(), not Animal.speak()
-\`\`\`
+\**\**\`
 The JVM uses the **vtable** (virtual method table) to look up the correct method at runtime.
 
 ### Covariant Return Types
 An overriding method can return a subtype of the original return type:
-\`\`\`java
+\**\**\`java
 class Animal { Animal create() { return new Animal(); } }
 class Dog extends Animal { Dog create() { return new Dog(); } } // OK: Dog is subtype of Animal
-\`\`\``,
+\**\**\``,
     codeBlocks: [
       {
         title: "Overloading vs Overriding",
@@ -1114,11 +1525,11 @@ a.speak("Bark"); // prints "Bark" — overloaded, resolved at compile time`,
 An LRU cache evicts the **least recently used** entry when the cache is full.
 
 **Requirements:**
-- \`get(key)\` → returns value, marks as most recently used. O(1)
-- \`put(key, value)\` → inserts/updates. If full, evicts LRU entry. O(1)
+- \**get(key)\** → returns value, marks as most recently used. O(1)
+- \**put(key, value)\** → inserts/updates. If full, evicts LRU entry. O(1)
 
 ### Approach 1: LinkedHashMap (Java shortcut)
-Java's \`LinkedHashMap\` maintains insertion order (or access order with a flag). Override \`removeEldestEntry\` to auto-evict.
+Java's \**LinkedHashMap\** maintains insertion order (or access order with a flag). Override \**removeEldestEntry\** to auto-evict.
 
 ### Approach 2: HashMap + Doubly Linked List (manual)
 - **HashMap<Key, Node>** for O(1) lookup
@@ -1229,13 +1640,13 @@ Java's \`LinkedHashMap\` maintains insertion order (or access order with a flag)
 An LFU cache evicts the **least frequently used** entry. Ties broken by LRU (least recently used among same frequency).
 
 **Data Structures:**
-1. \`Map<Key, Node>\` — O(1) key lookup
-2. \`Map<Freq, DoublyLinkedList>\` — each frequency has its own LRU list
-3. \`int minFreq\` — tracks the lowest frequency for O(1) eviction
+1. \**Map<Key, Node>\** — O(1) key lookup
+2. \**Map<Freq, DoublyLinkedList>\** — each frequency has its own LRU list
+3. \**int minFreq\** — tracks the lowest frequency for O(1) eviction
 
 **Operations:**
-- \`get(key)\`: look up node, increment its frequency, move to new frequency list
-- \`put(key, value)\`: if exists, update + increment freq. If new and full, evict from minFreq list's tail. Add with freq=1, set minFreq=1.`,
+- \**get(key)\**: look up node, increment its frequency, move to new frequency list
+- \**put(key, value)\**: if exists, update + increment freq. If new and full, evict from minFreq list's tail. Add with freq=1, set minFreq=1.`,
     codeBlocks: [
       {
         title: "LFU Cache Implementation",
@@ -1348,10 +1759,10 @@ An LFU cache evicts the **least frequently used** entry. Ties broken by LRU (lea
 **Structure:** Array of buckets. Each bucket is a linked list (or red-black tree in Java 8+ when > 8 nodes).
 
 **Index calculation:**
-\`\`\`
+\**\**\`
 int hash = key.hashCode();
 int index = hash & (table.length - 1);  // table length is always power of 2
-\`\`\`
+\**\**\`
 
 **Load factor:** default 0.75. When size > capacity * loadFactor, resize (double array, rehash all entries).
 
@@ -1363,16 +1774,16 @@ int index = hash & (table.length - 1);  // table length is always power of 2
 
 ### Storing Custom Objects in HashMap
 For a custom object to work as a HashMap key:
-1. Override \`hashCode()\` — equal objects MUST have equal hash codes
-2. Override \`equals()\` — defines logical equality
+1. Override \**hashCode()\** — equal objects MUST have equal hash codes
+2. Override \**equals()\** — defines logical equality
 3. Make the key immutable (or at least the fields used in hashCode/equals)
 
-**Contract:** If \`a.equals(b)\`, then \`a.hashCode() == b.hashCode()\`. The reverse is NOT required.
+**Contract:** If \**a.equals(b)\**, then \**a.hashCode() == b.hashCode()\**. The reverse is NOT required.
 
 ### Does HashMap maintain insertion order?
 **No.** HashMap does not guarantee any order. Use:
-- \`LinkedHashMap\` for insertion order (or access order)
-- \`TreeMap\` for sorted key order`,
+- \**LinkedHashMap\** for insertion order (or access order)
+- \**TreeMap\** for sorted key order`,
     codeBlocks: [
       {
         title: "Simple HashMap Implementation",
@@ -1500,7 +1911,7 @@ A **Trie** (prefix tree) is a tree data structure for efficient string operation
 ### Structure
 Each node has:
 - An array/map of children (one per character)
-- A boolean \`isEnd\` marking end of a valid word
+- A boolean \**isEnd\** marking end of a valid word
 - Optionally: a count for frequency tracking
 
 ### Use Cases
@@ -1654,17 +2065,17 @@ A guarantee that memory writes by one action are visible to another action:
 1. **Program order** — within a thread, each action happens-before the next
 2. **Monitor lock** — unlock happens-before subsequent lock
 3. **volatile** — write happens-before subsequent read
-4. **Thread start** — \`start()\` call happens-before any action in the started thread
-5. **Thread join** — all actions in a thread happen-before \`join()\` returns
+4. **Thread start** — \**start()\** call happens-before any action in the started thread
+5. **Thread join** — all actions in a thread happen-before \**join()\** returns
 
 **Instruction Reordering:**
 The JVM/CPU may reorder instructions for performance as long as single-threaded semantics are preserved. This can break multi-threaded code:
-\`\`\`java
+\**\**\`java
 // Thread 1:       // Thread 2:
 x = 1;             if (ready)
 ready = true;          print(x); // might print 0 without volatile!
-\`\`\`
-Making \`ready\` volatile prevents this reordering.`,
+\**\**\`
+Making \**ready\** volatile prevents this reordering.`,
     codeBlocks: [
       {
         title: "Volatile and visibility",
@@ -1748,7 +2159,7 @@ Most objects die young. So the heap is divided:
 - Production-ready since Java 15
 
 ### Key Tuning Flags
-\`\`\`
+\**\**\`
 -Xms512m              # Initial heap size
 -Xmx4g                # Maximum heap size
 -XX:+UseG1GC          # Use G1 collector
@@ -1757,7 +2168,7 @@ Most objects die young. So the heap is divided:
 -Xlog:gc*             # (Java 9+) GC logging
 -XX:NewRatio=2        # Old:Young ratio (2 means Old is 2x Young)
 -XX:SurvivorRatio=8   # Eden:Survivor ratio
-\`\`\`
+\**\**\`
 
 ### GC Log Analysis
 Look for:
