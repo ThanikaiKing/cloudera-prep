@@ -1,6 +1,8 @@
 package com.example.kafka.producer;
 
 import com.example.kafka.config.KafkaTopicConfig;
+import com.example.kafka.dashboard.DashboardEventStore;
+import com.example.kafka.dashboard.SseController;
 import com.example.kafka.model.OrderEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,9 +18,15 @@ public class OrderProducer {
     private static final Logger log = LoggerFactory.getLogger(OrderProducer.class);
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final DashboardEventStore eventStore;
+    private final SseController sseController;
 
-    public OrderProducer(KafkaTemplate<String, Object> kafkaTemplate) {
+    public OrderProducer(KafkaTemplate<String, Object> kafkaTemplate,
+                         DashboardEventStore eventStore,
+                         SseController sseController) {
         this.kafkaTemplate = kafkaTemplate;
+        this.eventStore = eventStore;
+        this.sseController = sseController;
     }
 
     /**
@@ -43,6 +51,12 @@ public class OrderProducer {
                         metadata.topic(),
                         metadata.partition(),
                         metadata.offset());
+
+                var dashEvent = eventStore.recordProduced(
+                        metadata.topic(), metadata.partition(), metadata.offset(),
+                        event.orderId(), event.toString()
+                );
+                sseController.broadcast(dashEvent);
             }
         });
     }
@@ -52,6 +66,17 @@ public class OrderProducer {
      */
     public void sendNotification(String message) {
         log.info("▶ Producing notification: {}", message);
-        kafkaTemplate.send(KafkaTopicConfig.NOTIFICATIONS_TOPIC, message);
+
+        kafkaTemplate.send(KafkaTopicConfig.NOTIFICATIONS_TOPIC, message)
+                .whenComplete((result, ex) -> {
+                    if (ex == null) {
+                        var metadata = result.getRecordMetadata();
+                        var dashEvent = eventStore.recordProduced(
+                                metadata.topic(), metadata.partition(), metadata.offset(),
+                                null, message
+                        );
+                        sseController.broadcast(dashEvent);
+                    }
+                });
     }
 }

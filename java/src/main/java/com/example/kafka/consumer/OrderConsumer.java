@@ -1,6 +1,8 @@
 package com.example.kafka.consumer;
 
 import com.example.kafka.config.KafkaTopicConfig;
+import com.example.kafka.dashboard.DashboardEventStore;
+import com.example.kafka.dashboard.SseController;
 import com.example.kafka.model.OrderEvent;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
@@ -15,6 +17,14 @@ import org.springframework.stereotype.Service;
 public class OrderConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(OrderConsumer.class);
+
+    private final DashboardEventStore eventStore;
+    private final SseController sseController;
+
+    public OrderConsumer(DashboardEventStore eventStore, SseController sseController) {
+        this.eventStore = eventStore;
+        this.sseController = sseController;
+    }
 
     /**
      * APPROACH 1: Simple listener — Spring auto-deserializes the JSON payload.
@@ -37,12 +47,13 @@ public class OrderConsumer {
             @Header(KafkaHeaders.OFFSET) long offset
     ) {
         log.info("◀ Consumed order: id={}, product={}, qty={}, price={} | partition={}, offset={}",
-                order.orderId(),
-                order.product(),
-                order.quantity(),
-                order.price(),
-                partition,
-                offset);
+                order.orderId(), order.product(), order.quantity(), order.price(), partition, offset);
+
+        var dashEvent = eventStore.recordConsumed(
+                KafkaTopicConfig.ORDERS_TOPIC, partition, offset,
+                order.orderId(), order.toString(), "order-processing-group"
+        );
+        sseController.broadcast(dashEvent);
     }
 
     /**
@@ -57,12 +68,13 @@ public class OrderConsumer {
     )
     public void consumeOrderRaw(ConsumerRecord<String, OrderEvent> record) {
         log.info("📊 [Analytics] key={}, value={}, topic={}, partition={}, offset={}, timestamp={}",
-                record.key(),
-                record.value(),
-                record.topic(),
-                record.partition(),
-                record.offset(),
-                record.timestamp());
+                record.key(), record.value(), record.topic(), record.partition(), record.offset(), record.timestamp());
+
+        var dashEvent = eventStore.recordConsumed(
+                record.topic(), record.partition(), record.offset(),
+                record.key(), String.valueOf(record.value()), "order-analytics-group"
+        );
+        sseController.broadcast(dashEvent);
     }
 
     /**
@@ -72,7 +84,15 @@ public class OrderConsumer {
             topics = KafkaTopicConfig.NOTIFICATIONS_TOPIC,
             groupId = "notification-group"
     )
-    public void consumeNotification(String message) {
-        log.info("🔔 Notification received: {}", message);
+    public void consumeNotification(
+            ConsumerRecord<String, String> record
+    ) {
+        log.info("🔔 Notification received: {}", record.value());
+
+        var dashEvent = eventStore.recordConsumed(
+                record.topic(), record.partition(), record.offset(),
+                record.key(), record.value(), "notification-group"
+        );
+        sseController.broadcast(dashEvent);
     }
 }

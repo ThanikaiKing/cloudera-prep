@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kafka Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3a;
+    --text: #e4e6eb;
+    --muted: #8b8fa3;
+    --accent: #6c5ce7;
+    --green: #00b894;
+    --blue: #0984e3;
+    --orange: #fdcb6e;
+    --red: #d63031;
+    --pink: #e84393;
+    --cyan: #00cec9;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 24px;
+    font-size: 13px;
+  }
+
+  .header-stats span { color: var(--muted); }
+  .header-stats strong { color: var(--text); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 16px;
+    padding: 16px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+  }
+
+  .panel-header .count {
+    background: var(--border);
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .panel-body {
+    padding: 14px 18px;
+    max-height: 340px;
+    overflow-y: auto;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 6px; }
+  .panel-body::-webkit-scrollbar-track { background: transparent; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Produced / Consumed event rows */
+  .event-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    animation: slideIn 0.3s ease-out;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .event-row:last-child { border-bottom: none; }
+
+  .event-time {
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 60px;
+  }
+
+  .event-badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .badge-produced { background: rgba(9, 132, 227, 0.15); color: var(--blue); }
+  .badge-consumed { background: rgba(0, 184, 148, 0.15); color: var(--green); }
+  .badge-p0 { background: rgba(108, 92, 231, 0.2); color: var(--accent); }
+  .badge-p1 { background: rgba(0, 206, 201, 0.2); color: var(--cyan); }
+  .badge-p2 { background: rgba(232, 67, 147, 0.2); color: var(--pink); }
+
+  .event-detail {
+    color: var(--text);
+    flex: 1;
+    word-break: break-all;
+  }
+
+  .event-detail .key { color: var(--orange); }
+  .event-detail .group { color: var(--pink); font-style: italic; }
+
+  /* Stats cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-card .label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .stat-card .value {
+    font-size: 32px;
+    font-weight: 700;
+  }
+
+  .stat-produced .value { color: var(--blue); }
+  .stat-consumed .value { color: var(--green); }
+  .stat-rate .value { color: var(--orange); }
+  .stat-lag .value { color: var(--red); }
+
+  /* Topic overview table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  /* Partition bar chart */
+  .partition-bar-container {
+    margin-bottom: 12px;
+  }
+
+  .partition-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  .partition-bar-label span:first-child { color: var(--muted); }
+  .partition-bar-label span:last-child { color: var(--text); font-weight: 600; }
+
+  .partition-bar-track {
+    height: 24px;
+    background: var(--bg);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .partition-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.5s ease;
+    min-width: 2px;
+  }
+
+  .fill-p0 { background: linear-gradient(90deg, var(--accent), #a29bfe); }
+  .fill-p1 { background: linear-gradient(90deg, var(--cyan), #81ecec); }
+  .fill-p2 { background: linear-gradient(90deg, var(--pink), #fd79a8); }
+  .fill-p3 { background: linear-gradient(90deg, var(--orange), #ffeaa7); }
+
+  /* Lag display */
+  .lag-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .lag-row:last-child { border-bottom: none; }
+
+  .lag-group { color: var(--muted); }
+
+  .lag-value {
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+
+  .lag-zero { background: rgba(0, 184, 148, 0.15); color: var(--green); }
+  .lag-low { background: rgba(253, 203, 110, 0.15); color: var(--orange); }
+  .lag-high { background: rgba(214, 48, 49, 0.15); color: var(--red); }
+
+  /* Producer form */
+  .form-section { grid-column: 1 / -1; }
+
+  .produce-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-group label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-group input, .form-group select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent);
+  }
+
+  .btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: #5b4bd5; }
+
+  .btn-success {
+    background: var(--green);
+    color: white;
+  }
+
+  .btn-success:hover { background: #00a884; }
+
+  .btn-warning {
+    background: var(--orange);
+    color: var(--bg);
+  }
+
+  .btn-warning:hover { background: #f0b93a; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .form-section { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><div class="status-dot"></div> Kafka Dashboard</h1>
+  <div class="header-stats">
+    <span>Produced: <strong id="hdr-produced">0</strong></span>
+    <span>Consumed: <strong id="hdr-consumed">0</strong></span>
+    <span>Rate: <strong id="hdr-rate">0</strong> msg/s</span>
+  </div>
+</header>
+
+<div class="grid">
+
+  <!-- PRODUCE FORM -->
+  <div class="panel form-section">
+    <div class="panel-header">Publish Messages</div>
+    <div class="panel-body">
+      <div class="produce-form">
+        <div class="form-group">
+          <label>Topic</label>
+          <select id="f-topic">
+            <option value="order">orders</option>
+            <option value="notification">notifications</option>
+          </select>
+        </div>
+        <div class="form-group" id="fg-product">
+          <label>Product</label>
+          <input id="f-product" value="Laptop" style="width: 120px">
+        </div>
+        <div class="form-group" id="fg-quantity">
+          <label>Qty</label>
+          <input id="f-qty" type="number" value="2" style="width: 70px">
+        </div>
+        <div class="form-group" id="fg-price">
+          <label>Price</label>
+          <input id="f-price" type="number" step="0.01" value="999.99" style="width: 100px">
+        </div>
+        <div class="form-group" id="fg-msg" style="display:none">
+          <label>Message</label>
+          <input id="f-msg" value="Hello Kafka" style="width: 200px">
+        </div>
+        <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+        <div class="form-group" id="fg-bulk">
+          <label>Bulk</label>
+          <input id="f-bulk-count" type="number" value="10" style="width: 70px">
+        </div>
+        <button class="btn btn-warning" onclick="sendBulk()">Bulk Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="panel">
+    <div class="panel-header">Aggregate Stats</div>
+    <div class="panel-body">
+      <div class="stats-grid">
+        <div class="stat-card stat-produced">
+          <div class="label">Produced</div>
+          <div class="value" id="st-produced">0</div>
+        </div>
+        <div class="stat-card stat-consumed">
+          <div class="label">Consumed</div>
+          <div class="value" id="st-consumed">0</div>
+        </div>
+        <div class="stat-card stat-rate">
+          <div class="label">Msgs / sec</div>
+          <div class="value" id="st-rate">0</div>
+        </div>
+        <div class="stat-card stat-lag">
+          <div class="label">Total Lag</div>
+          <div class="value" id="st-lag">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPIC OVERVIEW -->
+  <div class="panel">
+    <div class="panel-header">Topic Overview</div>
+    <div class="panel-body">
+      <table>
+        <thead>
+          <tr><th>Topic</th><th>Partitions</th><th>Messages</th><th>Latest Offset</th></tr>
+        </thead>
+        <tbody id="topic-table">
+          <tr><td colspan="4" class="empty-state">Waiting for data...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PRODUCED MESSAGES -->
+  <div class="panel">
+    <div class="panel-header">
+      Produced Messages
+      <span class="count" id="produced-count">0</span>
+    </div>
+    <div class="panel-body" id="produced-feed">
+      <div class="empty-state"><div class="icon">📤</div>No messages produced yet</div>
+    </div>
+  </div>
+
+  <!-- CONSUMED MESSAGES -->
+  <div class="panel">
+    <div class="panel-header">
+      Consumed Messages
+      <span class="count" id="consumed-count">0</span>
+    </div>
+    <div class="panel-body" id="consumed-feed">
+      <div class="empty-state"><div class="icon">📥</div>No messages consumed yet</div>
+    </div>
+  </div>
+
+  <!-- PARTITION DISTRIBUTION -->
+  <div class="panel">
+    <div class="panel-header">Partition Distribution</div>
+    <div class="panel-body" id="partition-chart">
+      <div class="empty-state"><div class="icon">📊</div>No partition data yet</div>
+    </div>
+  </div>
+
+  <!-- CONSUMER LAG -->
+  <div class="panel">
+    <div class="panel-header">Consumer Lag</div>
+    <div class="panel-body" id="lag-panel">
+      <div class="empty-state"><div class="icon">⏱</div>No lag data yet</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MAX_EVENTS = 80;
+const producedEvents = [];
+const consumedEvents = [];
+let totalProduced = 0;
+let totalConsumed = 0;
+let rateWindow = [];
+
+// Toggle form fields based on topic selection
+document.getElementById('f-topic').addEventListener('change', e => {
+  const isOrder = e.target.value === 'order';
+  document.getElementById('fg-product').style.display = isOrder ? '' : 'none';
+  document.getElementById('fg-quantity').style.display = isOrder ? '' : 'none';
+  document.getElementById('fg-price').style.display = isOrder ? '' : 'none';
+  document.getElementById('fg-msg').style.display = isOrder ? 'none' : '';
+  document.getElementById('fg-bulk').style.display = isOrder ? '' : 'none';
+});
+
+function sendMessage() {
+  const topic = document.getElementById('f-topic').value;
+  if (topic === 'order') {
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        product: document.getElementById('f-product').value,
+        quantity: parseInt(document.getElementById('f-qty').value),
+        price: parseFloat(document.getElementById('f-price').value)
+      })
+    });
+  } else {
+    fetch('/api/notify?msg=' + encodeURIComponent(document.getElementById('f-msg').value), { method: 'POST' });
+  }
+}
+
+function sendBulk() {
+  const count = document.getElementById('f-bulk-count').value;
+  fetch('/api/orders/bulk?count=' + count, { method: 'POST' });
+}
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function partitionBadge(p) {
+  return `<span class="event-badge badge-p${p % 4}">P${p}</span>`;
+}
+
+function renderEvent(event, container) {
+  const isProduced = event.type === 'produced';
+  const row = document.createElement('div');
+  row.className = 'event-row';
+
+  let detail = '';
+  if (event.key) detail += `<span class="key">${event.key}</span> → `;
+  detail += `${event.topic} `;
+  if (event.consumerGroup) detail += `<span class="group">[${event.consumerGroup}]</span> `;
+  detail += `offset:${event.offset}`;
+
+  row.innerHTML = `
+    <span class="event-time">${formatTime(event.timestamp)}</span>
+    <span class="event-badge ${isProduced ? 'badge-produced' : 'badge-consumed'}">${event.type}</span>
+    ${partitionBadge(event.partition)}
+    <span class="event-detail">${detail}</span>
+  `;
+
+  if (container.querySelector('.empty-state')) container.innerHTML = '';
+  container.insertBefore(row, container.firstChild);
+
+  while (container.children.length > MAX_EVENTS) {
+    container.removeChild(container.lastChild);
+  }
+}
+
+function updateStats() {
+  document.getElementById('st-produced').textContent = totalProduced;
+  document.getElementById('st-consumed').textContent = totalConsumed;
+  document.getElementById('hdr-produced').textContent = totalProduced;
+  document.getElementById('hdr-consumed').textContent = totalConsumed;
+  document.getElementById('produced-count').textContent = totalProduced;
+  document.getElementById('consumed-count').textContent = totalConsumed;
+
+  const now = Date.now();
+  rateWindow = rateWindow.filter(t => now - t < 5000);
+  const rate = (rateWindow.length / 5).toFixed(1);
+  document.getElementById('st-rate').textContent = rate;
+  document.getElementById('hdr-rate').textContent = rate;
+}
+
+function pollStats() {
+  fetch('/dashboard/api/stats')
+    .then(r => r.json())
+    .then(data => {
+      renderTopicTable(data);
+      renderPartitions(data.partitionCounts);
+      renderLag(data.consumerLag);
+
+      let totalLag = 0;
+      Object.values(data.consumerLag || {}).forEach(groupLag => {
+        Object.values(groupLag).forEach(v => totalLag += v);
+      });
+      document.getElementById('st-lag').textContent = totalLag;
+    })
+    .catch(() => {});
+}
+
+function renderTopicTable(data) {
+  const partCounts = data.partitionCounts || {};
+  const offsets = data.latestOffsets || {};
+
+  const topics = {};
+  Object.keys(partCounts).forEach(key => {
+    const [topic, part] = key.split(/-(?=[^-]*$)/);
+    if (!topics[topic]) topics[topic] = { partitions: new Set(), messages: 0, maxOffset: 0 };
+    topics[topic].partitions.add(part);
+    topics[topic].messages += partCounts[key];
+  });
+  Object.keys(offsets).forEach(key => {
+    const [topic, part] = key.split(/-(?=[^-]*$)/);
+    if (topics[topic]) topics[topic].maxOffset = Math.max(topics[topic].maxOffset, offsets[key]);
+  });
+
+  const tbody = document.getElementById('topic-table');
+  if (Object.keys(topics).length === 0) return;
+
+  tbody.innerHTML = Object.entries(topics).map(([name, info]) => `
+    <tr>
+      <td style="color:var(--accent);font-weight:600">${name}</td>
+      <td>${info.partitions.size}</td>
+      <td>${info.messages}</td>
+      <td>${info.maxOffset}</td>
+    </tr>
+  `).join('');
+}
+
+function renderPartitions(partCounts) {
+  const container = document.getElementById('partition-chart');
+  if (!partCounts || Object.keys(partCounts).length === 0) return;
+
+  const maxVal = Math.max(...Object.values(partCounts), 1);
+  container.innerHTML = Object.entries(partCounts).map(([key, count]) => {
+    const pNum = parseInt(key.split('-').pop()) || 0;
+    const pct = (count / maxVal * 100).toFixed(1);
+    return `
+      <div class="partition-bar-container">
+        <div class="partition-bar-label">
+          <span>${key}</span>
+          <span>${count} msgs</span>
+        </div>
+        <div class="partition-bar-track">
+          <div class="partition-bar-fill fill-p${pNum % 4}" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderLag(lagData) {
+  const container = document.getElementById('lag-panel');
+  if (!lagData || Object.keys(lagData).length === 0) {
+    if (totalConsumed > 0) {
+      container.innerHTML = `
+        <div class="lag-row">
+          <span class="lag-group">All consumer groups</span>
+          <span class="lag-value lag-zero">0 (caught up)</span>
+        </div>`;
+    }
+    return;
+  }
+
+  let html = '';
+  Object.entries(lagData).forEach(([group, partitions]) => {
+    Object.entries(partitions).forEach(([partKey, lag]) => {
+      const cls = lag === 0 ? 'lag-zero' : lag <= 5 ? 'lag-low' : 'lag-high';
+      html += `
+        <div class="lag-row">
+          <span class="lag-group">${group} → ${partKey}</span>
+          <span class="lag-value ${cls}">${lag}</span>
+        </div>`;
+    });
+  });
+  container.innerHTML = html;
+}
+
+// SSE connection
+function connectSSE() {
+  const source = new EventSource('/dashboard/stream');
+
+  source.addEventListener('kafka-event', e => {
+    const event = JSON.parse(e.data);
+    rateWindow.push(Date.now());
+
+    if (event.type === 'produced') {
+      totalProduced++;
+      producedEvents.unshift(event);
+      if (producedEvents.length > MAX_EVENTS) producedEvents.pop();
+      renderEvent(event, document.getElementById('produced-feed'));
+    } else {
+      totalConsumed++;
+      consumedEvents.unshift(event);
+      if (consumedEvents.length > MAX_EVENTS) consumedEvents.pop();
+      renderEvent(event, document.getElementById('consumed-feed'));
+    }
+
+    updateStats();
+  });
+
+  source.onerror = () => {
+    source.close();
+    setTimeout(connectSSE, 2000);
+  };
+}
+
+connectSSE();
+setInterval(pollStats, 2000);
+setInterval(updateStats, 1000);
+</script>
+</body>
+</html>
