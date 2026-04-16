@@ -2200,4 +2200,385 @@ java -Xms2g -Xmx2g \\
       "Full GC is bad — often means memory leak or undersized heap",
     ],
   },
+
+  // ─── APACHE ECOSYSTEM ───────────────────────────────────────
+  {
+    slug: "apache-ecosystem",
+    title: "Apache Big Data Ecosystem",
+    category: "Cloudera",
+    icon: "🪶",
+    keyConcepts: [
+      "Apache Hadoop — distributed storage (HDFS) + resource management (YARN) + batch processing (MapReduce)",
+      "Apache Spark — in-memory distributed compute; replacement for MapReduce",
+      "Apache Hive — SQL interface over Hadoop; batch ETL queries",
+      "Apache Impala — low-latency SQL on HDFS/Iceberg; real-time interactive queries",
+      "Apache HBase — NoSQL column-family store on HDFS; random read/write at scale",
+      "Apache Kafka — distributed, fault-tolerant pub/sub event streaming platform",
+      "Apache Flink — stateful stream + batch processing; exactly-once semantics",
+      "Apache NiFi — visual drag-and-drop data ingestion/routing flows",
+      "Apache Airflow — Python-based workflow orchestration (DAGs)",
+      "Apache Atlas — metadata management and data lineage governance",
+      "Apache Ranger — centralised authorization (policies, masking, row-filters)",
+      "Apache ZooKeeper — distributed coordination: leader election, config, locks",
+      "Apache Phoenix — SQL skin over HBase; turns NoSQL into JDBC-accessible store",
+      "Apache Iceberg — open table format for huge analytic datasets; ACID on object storage",
+    ],
+    notes: `## What is the Apache Software Foundation?
+
+The **Apache Software Foundation (ASF)** is a non-profit that stewards hundreds of open-source projects. In the data world, Apache projects are the building blocks of every major data platform — including Cloudera CDP, Amazon EMR, Databricks, and Confluent.
+
+Think of them like LEGO bricks: each Apache project solves one specific problem, and real-world platforms snap several of them together.
+
+---
+
+## The Big Picture — How They Fit Together
+
+\`\`\`
+Raw Data Sources  →  Ingest  →  Store  →  Process  →  Serve  →  Govern
+   (APIs, DBs,       NiFi      HDFS/     Spark/      Hive/    Atlas /
+    IoT, logs)       Kafka     S3/HBase  Flink       Impala   Ranger
+                                          Airflow
+\`\`\`
+
+---
+
+## Core Storage & Resource Layer
+
+### Apache Hadoop
+**What it is:** The original "big data" framework (2006). Three core pieces:
+- **HDFS** (Hadoop Distributed File System) — splits files into blocks (128 MB) and stores them across many servers with replication (default 3×). Like a hard drive spread across a warehouse of computers.
+- **YARN** (Yet Another Resource Negotiator) — the cluster's traffic cop. Decides which app gets how many CPU cores and RAM.
+- **MapReduce** — batch compute model: *Map* (transform each record) → shuffle → *Reduce* (aggregate). Slow but reliable.
+
+**Real-world example:** Netflix used HDFS to store petabytes of viewing logs. A nightly MapReduce job would count total play-events per title to power the "Trending Now" feature.
+
+**In Cloudera CDP:** HDFS is still the on-prem storage backbone. In Public Cloud, S3/ADLS replaces HDFS, but YARN still manages compute.
+
+---
+
+### Apache ZooKeeper
+**What it is:** A highly-available coordination service for distributed systems. Think of it as the referee/registry that all other services phone home to.
+
+Provides: distributed locks, leader election, configuration storage, service discovery.
+
+**Real-world example:** When a Kafka broker restarts, ZooKeeper holds an election to choose which broker becomes the new partition leader — without manual intervention.
+
+**In Cloudera CDP:** HBase, Kafka, and older Hadoop services all depend on ZooKeeper for coordination.
+
+---
+
+## SQL / Query Engines
+
+### Apache Hive
+**What it is:** A SQL interface that compiles queries into MapReduce (or Tez/Spark) jobs running on HDFS. Invented at Facebook. Best for large, complex batch ETL.
+
+**Real-world example:** A retail company runs a nightly Hive job that joins 6 months of transaction logs (10 TB) with the product catalog to build a denormalised reporting table. Runs for 2 hours — acceptable because it's overnight.
+
+**Key concept — Hive Metastore (HMS):** A relational DB (usually MySQL/Postgres) that stores table schemas, partition info, and file locations. **All other tools (Spark, Impala, CDE) share the same HMS** — they all "see" the same tables.
+
+**In Cloudera CDP:** CDW Database Catalogs are backed by HMS. Hive LLAP VWs are for heavy ETL.
+
+---
+
+### Apache Impala
+**What it is:** A massively parallel SQL engine that reads directly from HDFS/S3/Iceberg **without** converting to MapReduce. Sub-second to seconds for interactive queries. Built at Cloudera (2012).
+
+**Real-world example:** A data analyst opens a BI tool (Tableau), selects a date range, and Impala returns a summary of 500 million rows in 800 ms — fast enough to feel like a live filter.
+
+**Hive vs Impala — when to use which:**
+| | Hive | Impala |
+|---|---|---|
+| Best for | Large batch ETL, complex transforms | Interactive BI, ad-hoc queries |
+| Latency | Minutes–hours | Sub-second–seconds |
+| Memory | Disk-spill tolerant | In-memory; can OOM on huge queries |
+| Fault tolerance | Yes (restarts tasks) | No mid-query restart |
+
+---
+
+## Distributed Compute
+
+### Apache Spark
+**What it is:** The modern replacement for MapReduce. Keeps data in **memory (RDDs/DataFrames)** across iterations — 10–100× faster than MapReduce for iterative workloads (ML, graph, streaming).
+
+Core APIs: **DataFrame/Dataset** (structured), **RDD** (low-level), **Spark SQL**, **Structured Streaming**, **MLlib** (ML), **GraphX**.
+
+**Real-world example:** Uber runs Spark to process 100 GB of GPS ping data every 15 minutes. It joins driver locations with surge-zone polygons (a geospatial join), updates pricing, and writes results back — all in under 5 minutes.
+
+**In Cloudera CDP:** CDE (Cloudera Data Engineering) is the managed Spark service with Airflow orchestration.
+
+---
+
+### Apache Flink
+**What it is:** A streaming-first distributed engine. Where Spark does "micro-batch" streaming (tiny batches every N seconds), Flink processes **each event as it arrives** — true record-at-a-time streaming with **exactly-once** guarantees.
+
+**Real-world example:** A bank's fraud detection system uses Flink to check every credit-card swipe within 50 ms against patterns (3 swipes in 10 seconds in 2 different countries). If triggered, the card is blocked in real time before the transaction clears.
+
+**Spark Streaming vs Flink:**
+| | Spark Streaming | Flink |
+|---|---|---|
+| Model | Micro-batch | True event-at-a-time |
+| Latency | ~100ms–1s | <10ms |
+| State management | Limited | Rich, exactly-once |
+
+---
+
+## Data Ingestion / Movement
+
+### Apache Kafka
+**What it is:** A distributed, durable **pub/sub message bus** optimised for high-throughput event streaming. Producers write events to **topics** (think named queues). Consumers read from topics at their own pace. Messages are retained on disk for a configurable period.
+
+**Core concepts:**
+- **Topic** — named stream of records (e.g., \`user-clicks\`, \`payment-events\`)
+- **Partition** — topics are split into partitions for parallelism
+- **Offset** — position of a message in a partition; consumers track their own offset
+- **Consumer Group** — set of consumers sharing the load of a topic
+
+**Real-world example:** LinkedIn (where Kafka was born) processes **7 trillion messages/day** — activity feeds, notifications, metrics. Each microservice publishes events; downstream services consume independently without coupling producers to consumers.
+
+**In Cloudera CDP:** CDF (Cloudera DataFlow) includes managed Kafka via Cloudera Streams Messaging. Flink reads from Kafka for real-time pipelines.
+
+---
+
+### Apache NiFi
+**What it is:** A visual, flow-based data routing tool. You drag-and-drop "processors" onto a canvas — FetchHTTP, SplitJSON, RouteOnAttribute, PutHDFS — and connect them to build data pipelines **without code**.
+
+**Real-world example:** A hospital connects 40 IoT medical devices (each with different REST APIs and JSON schemas) to a central data lake. NiFi polls each device every 30 seconds, normalises the schema, applies PII tagging, and writes to HDFS — zero custom code.
+
+**In Cloudera CDP:** CDF = managed NiFi in the cloud. Great for heterogeneous ingestion where sources/schemas vary.
+
+---
+
+## NoSQL & Operational Databases
+
+### Apache HBase
+**What it is:** A NoSQL, column-family store built on top of HDFS. Inspired by Google Bigtable. Designed for **random read/write** at massive scale (billions of rows, millions of columns). Not a relational DB — no SQL joins natively.
+
+**Data model:** Each cell addressed by (row key, column family, column qualifier, timestamp).
+
+**Real-world example:** Meta (Facebook) uses an HBase-like system to store message read-receipts. When you open WhatsApp and see "Read 2:34 PM", it's a point-lookup by message ID — one row, one column, returned in milliseconds even across billions of messages.
+
+**In Cloudera CDP:** COD (Cloudera Operational Database) = managed HBase + Phoenix.
+
+---
+
+### Apache Phoenix
+**What it is:** A SQL layer that sits on top of HBase, translating standard SQL (SELECT, INSERT, CREATE TABLE) into HBase Get/Scan operations. Lets JDBC-compatible tools (BI tools, Java apps) query HBase without learning its API.
+
+**Real-world example:** A telecom company stores 5 billion CDRs (call detail records) in HBase. Their billing team uses Phoenix + a standard SQL client to run: \`SELECT SUM(duration) FROM cdr WHERE msisdn='447700900123' AND call_date >= '2024-01-01'\` — returned in <1 second.
+
+---
+
+## Governance
+
+### Apache Atlas
+**What it is:** A metadata management and data governance framework. Atlas automatically tracks:
+- **What data exists** (catalogues tables, columns, files)
+- **Where it came from** (lineage — which ETL job created this table, from which sources)
+- **What it means** (classifications/tags — PII, PCI, GDPR)
+
+**Real-world example:** A GDPR audit asks: "Where does the email column in our \`marketing.customers\` table come from?" Atlas shows a lineage graph: \`raw_events (Kafka) → NiFi flow → landing_zone.raw_users (HDFS) → Spark ETL job → marketing.customers\`. The full data trail in one click.
+
+**In Cloudera CDP:** Atlas powers Cloudera Data Catalog and SDX governance.
+
+---
+
+### Apache Ranger
+**What it is:** Centralised security framework for authorisation across the entire Hadoop ecosystem. You define **policies** — who can do what to which data. Supports Hive, HDFS, HBase, Kafka, Impala, Atlas, and more.
+
+**Features:**
+- Resource-based policies: "Group \`analysts\` can SELECT on \`sales.*\` but not \`sales.salary\`"
+- Tag-based policies: "Any column tagged \`PII\` → mask for all non-admin users"
+- Row-level filtering: "EMEA analysts only see rows where \`region = 'EMEA'\`"
+- Full audit log of every access attempt
+
+**Real-world example:** A healthcare org stores patient records in Hive. Ranger masks the SSN column (shows \`***-**-6789\`) for all users except the compliance team, and blocks any SELECT on the diagnosis table for offshore contractors — all via UI policies, no code changes to Hive.
+
+---
+
+## Orchestration
+
+### Apache Airflow
+**What it is:** A workflow orchestration platform. You write pipelines as **DAGs** (Directed Acyclic Graphs) in Python. Airflow schedules, executes, retries, and monitors each step.
+
+**Real-world example:** An e-commerce company runs a daily ETL pipeline: (1) extract sales from MySQL → (2) upload to S3 → (3) run Spark job → (4) load to Hive → (5) trigger Tableau refresh. Each step is an Airflow task. If step 3 fails, Airflow retries 3× and pages the on-call engineer.
+
+**In Cloudera CDP:** CDE bundles Airflow natively — each CDE virtual cluster gets an Airflow instance.
+
+---
+
+## Open Table Formats
+
+### Apache Iceberg
+**What it is:** An open table format for huge analytic tables stored in object storage (S3, ADLS, GCS). Solves major pain points of raw Parquet/ORC files:
+- **ACID transactions** — concurrent writers without corruption
+- **Schema evolution** — add/rename/drop columns safely
+- **Partition evolution** — change how data is partitioned without rewriting
+- **Time travel** — query data as it looked at any past snapshot
+
+**Real-world example:** An airline's pricing team runs concurrent Spark jobs that update fare tables. Before Iceberg, concurrent writes caused corrupt data. With Iceberg, each job gets snapshot isolation — like database transactions, but on S3 files.
+
+**In Cloudera CDP:** Iceberg is the default table format for CDW and CDE workloads. Replaces Hive tables for new pipelines.
+
+---
+
+## Quick Reference Table
+
+| Apache Project | Category | One-line job | When you'd pick it |
+|---|---|---|---|
+| **Hadoop/HDFS** | Storage | Distributed file system | Cheap, reliable petabyte storage |
+| **YARN** | Resource Mgmt | Cluster scheduler | Share cluster across many apps |
+| **Spark** | Compute | Fast in-memory processing | ETL, ML, batch + micro-batch streaming |
+| **Flink** | Compute | True stream processing | Real-time, low-latency, exactly-once |
+| **Hive** | SQL | Batch SQL on HDFS | Overnight ETL, complex transformations |
+| **Impala** | SQL | Interactive SQL on HDFS | BI dashboards, ad-hoc analyst queries |
+| **Kafka** | Messaging | Event streaming bus | Decouple services, high-throughput events |
+| **NiFi** | Ingestion | Visual data flows | Connecting diverse sources, no-code pipelines |
+| **HBase** | NoSQL DB | Random read/write at scale | Operational lookups, time-series, messaging |
+| **Phoenix** | SQL on HBase | SQL layer over HBase | JDBC access to HBase data |
+| **Atlas** | Governance | Metadata + lineage | GDPR audits, data cataloguing |
+| **Ranger** | Security | Centralised authorisation | Fine-grained access control, masking |
+| **Airflow** | Orchestration | Workflow scheduling | Multi-step pipelines with retries |
+| **Iceberg** | Table Format | ACID tables on object storage | Concurrent writes, schema evolution, time travel |
+| **ZooKeeper** | Coordination | Distributed config & locks | Leader election, service coordination |`,
+    codeBlocks: [
+      {
+        title: "Spark DataFrame — word count (replaces MapReduce)",
+        language: "python",
+        code: `from pyspark.sql import SparkSession
+from pyspark.sql.functions import explode, split, col, count
+
+spark = SparkSession.builder.appName("WordCount").getOrCreate()
+
+# Read text file from HDFS
+df = spark.read.text("hdfs:///data/books/*.txt")
+
+# Explode each line into individual words, count occurrences
+word_counts = (
+    df.select(explode(split(col("value"), "\\\\s+")).alias("word"))
+      .groupBy("word")
+      .agg(count("*").alias("count"))
+      .orderBy(col("count").desc())
+)
+
+word_counts.show(20)
+# Write result back to HDFS as Parquet
+word_counts.write.mode("overwrite").parquet("hdfs:///output/word_counts")`,
+      },
+      {
+        title: "Kafka producer & consumer (Python)",
+        language: "python",
+        code: `from kafka import KafkaProducer, KafkaConsumer
+import json
+
+# ── Producer: publish payment events ──────────────────────────
+producer = KafkaProducer(
+    bootstrap_servers=["kafka-broker:9092"],
+    value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+)
+
+producer.send(
+    topic="payment-events",
+    value={"user_id": 42, "amount": 199.99, "currency": "USD"},
+)
+producer.flush()
+print("Event published")
+
+# ── Consumer: fraud detection service reads events ────────────
+consumer = KafkaConsumer(
+    "payment-events",
+    bootstrap_servers=["kafka-broker:9092"],
+    group_id="fraud-detection-service",
+    auto_offset_reset="earliest",
+    value_deserializer=lambda m: json.loads(m.decode("utf-8")),
+)
+
+for message in consumer:
+    event = message.value
+    print(f"Partition {message.partition} | Offset {message.offset}")
+    print(f"Processing payment: user={event['user_id']}, amount={event['amount']}")`,
+      },
+      {
+        title: "Airflow DAG — daily ETL pipeline",
+        language: "python",
+        code: `from datetime import datetime, timedelta
+from airflow import DAG
+from airflow.operators.bash import BashOperator
+from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
+
+default_args = {
+    "owner": "data-team",
+    "retries": 3,
+    "retry_delay": timedelta(minutes=5),
+    "email_on_failure": True,
+    "email": ["data-alerts@company.com"],
+}
+
+with DAG(
+    dag_id="daily_sales_etl",
+    default_args=default_args,
+    start_date=datetime(2024, 1, 1),
+    schedule_interval="0 2 * * *",
+    catchup=False,
+) as dag:
+
+    extract = BashOperator(
+        task_id="extract_from_mysql",
+        bash_command="python /scripts/extract_sales.py --date {{ ds }}",
+    )
+
+    transform = SparkSubmitOperator(
+        task_id="spark_transform",
+        application="/jobs/transform_sales.py",
+        application_args=["--date", "{{ ds }}"],
+        conn_id="spark_default",
+    )
+
+    load = BashOperator(
+        task_id="load_to_hive",
+        bash_command="beeline -u jdbc:hive2://hiveserver:10000 -f /sql/load_sales.sql",
+    )
+
+    extract >> transform >> load`,
+      },
+      {
+        title: "HBase / Phoenix — create table and query",
+        language: "sql",
+        code: `-- Phoenix SQL (runs on top of HBase)
+CREATE TABLE IF NOT EXISTS user_sessions (
+    user_id     BIGINT        NOT NULL,
+    session_ts  TIMESTAMP     NOT NULL,
+    page_url    VARCHAR(512),
+    duration_s  INTEGER,
+    device_type VARCHAR(20),
+    CONSTRAINT pk PRIMARY KEY (user_id, session_ts)
+)
+SALT_BUCKETS = 16;   -- distribute rows across 16 HBase regions to avoid hotspots
+
+-- Upsert a row (HBase has no UPDATE — always upsert)
+UPSERT INTO user_sessions VALUES (
+    1001,
+    CURRENT_TIME(),
+    '/products/shoes',
+    45,
+    'mobile'
+);
+
+-- Point lookup — returns in milliseconds even for billions of rows
+SELECT page_url, duration_s
+FROM   user_sessions
+WHERE  user_id = 1001
+AND    session_ts BETWEEN TIMESTAMP '2024-06-01 00:00:00'
+                      AND TIMESTAMP '2024-06-30 23:59:59';`,
+      },
+    ],
+    interviewTips: [
+      "Hive vs Impala: Hive = batch ETL (hours, disk-spill OK); Impala = interactive BI (sub-second, in-memory) — interviewers love this distinction",
+      "Spark replaced MapReduce because it keeps data in memory across stages — 10–100× faster for iterative algorithms (ML, graph)",
+      "Kafka's killer feature: producers and consumers are completely decoupled — a downstream service can be added without touching the producer",
+      "Flink vs Spark Streaming: Flink = true event-at-a-time (<10ms); Spark = micro-batch (~100ms–1s) — use Flink for fraud detection, Spark for less latency-sensitive pipelines",
+      "Atlas = WHAT data is + WHERE it came from (lineage); Ranger = WHO can access WHAT (authorization) — they work together in SDX",
+      "Iceberg solves the 'small files' and 'concurrent write' problems of raw Parquet on S3 — it adds ACID semantics to object storage",
+      "ZooKeeper is the glue that holds distributed systems together — Kafka uses it for broker election, HBase for region server coordination",
+    ],
+  },
 ];
