@@ -1,0 +1,9 @@
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/KafkaDemoApplication.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/producer/OrderController.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/config/KafkaTopicConfig.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/config/KafkaConsumerConfig.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/consumer/OrderConsumer.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/config/EmbeddedKafkaConfig.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/config/KafkaProducerConfig.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/producer/OrderProducer.java
+/Users/t0m0q36/Personal/cloudera-prep/java/src/main/java/com/example/kafka/model/OrderEvent.java
