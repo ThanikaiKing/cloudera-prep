@@ -364,6 +364,101 @@
 
   .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
 
+  /* Consumer Groups section */
+  .full-width { grid-column: 1 / -1; }
+
+  .cg-group {
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .cg-group:last-child { margin-bottom: 0; }
+
+  .cg-group-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg);
+    font-size: 13px;
+  }
+
+  .cg-group-name {
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .cg-state {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .cg-state-stable { background: rgba(0,184,148,0.15); color: var(--green); }
+  .cg-state-rebalancing { background: rgba(253,203,110,0.15); color: var(--orange); }
+  .cg-state-empty { background: rgba(139,143,163,0.15); color: var(--muted); }
+
+  .cg-member-count {
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: auto;
+  }
+
+  .cg-member {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .cg-member-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .cg-member-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cg-member-id {
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cg-member-host {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .cg-assignments {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .cg-assign-badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
     .form-section { grid-column: 1; }
@@ -496,6 +591,17 @@
     <div class="panel-header">Consumer Lag</div>
     <div class="panel-body" id="lag-panel">
       <div class="empty-state"><div class="icon">⏱</div>No lag data yet</div>
+    </div>
+  </div>
+
+  <!-- CONSUMER GROUPS — full width -->
+  <div class="panel full-width">
+    <div class="panel-header">
+      Consumer Groups (Live from Broker)
+      <span class="count" id="groups-count">0</span>
+    </div>
+    <div class="panel-body" id="groups-panel" style="max-height:500px">
+      <div class="empty-state"><div class="icon">👥</div>Loading consumer groups...</div>
     </div>
   </div>
 
@@ -715,9 +821,67 @@ function connectSSE() {
   };
 }
 
+function pollGroups() {
+  fetch('/dashboard/api/groups')
+    .then(r => r.json())
+    .then(groups => renderGroups(groups))
+    .catch(() => {});
+}
+
+function renderGroups(groups) {
+  const container = document.getElementById('groups-panel');
+  document.getElementById('groups-count').textContent = groups.length + ' groups';
+
+  if (!groups || groups.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">👥</div>No consumer groups found</div>';
+    return;
+  }
+
+  const colors = ['var(--accent)', 'var(--cyan)', 'var(--pink)', 'var(--orange)', 'var(--green)', 'var(--blue)'];
+
+  container.innerHTML = groups.map(group => {
+    const stateClass = group.state === 'Stable' ? 'cg-state-stable'
+                     : group.state === 'PreparingRebalance' ? 'cg-state-rebalancing'
+                     : 'cg-state-empty';
+
+    const membersHtml = (group.members || []).map((member, idx) => {
+      const color = colors[idx % colors.length];
+      const bgColor = color.replace(')', ', 0.15)').replace('var(', 'rgba(').replace('--accent', '108,92,231').replace('--cyan', '0,206,201').replace('--pink', '232,67,147').replace('--orange', '253,203,110').replace('--green', '0,184,148').replace('--blue', '9,132,227');
+      const shortId = member.clientId || member.consumerId.substring(0, 20) + '...';
+
+      const assignBadges = (member.assignments || []).map(a => {
+        const pNum = parseInt(a.split('-').pop()) || 0;
+        return `<span class="cg-assign-badge badge-p${pNum % 4}">${a}</span>`;
+      }).join('');
+
+      return `
+        <div class="cg-member">
+          <div class="cg-member-icon" style="background:${bgColor};color:${color}">C${idx}</div>
+          <div class="cg-member-info">
+            <div class="cg-member-id" title="${member.consumerId}">${shortId}</div>
+            <div class="cg-member-host">${member.host}</div>
+          </div>
+          <div class="cg-assignments">${assignBadges || '<span style="color:var(--muted);font-size:11px">no assignments</span>'}</div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="cg-group">
+        <div class="cg-group-header">
+          <span class="cg-group-name">${group.groupId}</span>
+          <span class="cg-state ${stateClass}">${group.state}</span>
+          <span class="cg-member-count">${group.memberCount} consumer${group.memberCount !== 1 ? 's' : ''}</span>
+        </div>
+        ${membersHtml}
+      </div>`;
+  }).join('');
+}
+
 connectSSE();
 setInterval(pollStats, 2000);
+setInterval(pollGroups, 3000);
 setInterval(updateStats, 1000);
+pollGroups();
 </script>
 </body>
 </html>
